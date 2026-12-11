@@ -18,10 +18,6 @@ Flags:
   -add-timestamp  Add bus generation timestamp. The timestamp is not included
                   in the ID calculation. The timestamp is always placed at the
                   end of the bus address space.
-  -no-gaps  Do not use gaps during the registerification stage. The flag makes
-            the registerification results more predictable in the case of bus
-            description changes. On the other hand, the size of the required
-            address space is greater.
 
 Parameters:
   -main name  Name of the main bus. Useful for testbenches.

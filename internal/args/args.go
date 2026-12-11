@@ -7,7 +7,6 @@ var (
 
 	AddTimestamp bool
 	Debug        bool
-	NoGaps       bool
 
 	DumpConsts string
 )
@@ -17,7 +16,6 @@ func isValidFlag(f string) bool {
 		"-add-timestamp": true,
 		"-debug":         true,
 		"-help":          true,
-		"-no-gaps":       true,
 		"-version":       true,
 	}
 	if _, ok := flags[f]; ok {
