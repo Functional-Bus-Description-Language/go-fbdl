@@ -1,0 +1,11 @@
+# Regression for Pool.Add recording the same four-bit gap twice.
+# The old allocator placed both s1 and s2 in register 3, bits 28-31.
+# After the fix:
+# - s1 takes register 3, bits 28-31,
+# - s2 takes register 4, bits 0-3.
+main bus
+  c1 config; width = 30
+  c2 config; width = 29
+  c3 config; width = 28
+  s1 status; width = 4
+  s2 status; width = 4

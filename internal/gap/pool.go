@@ -5,30 +5,26 @@ type Pool struct {
 	arrays  []Array
 }
 
-func (p *Pool) Add(g Gap) {
-	switch g := g.(type) {
+func (pool *Pool) Add(gap Gap) {
+	switch gap := gap.(type) {
 	case Single:
-		if len(p.singles) == 0 {
-			p.singles = append(p.singles, g)
-			return
-		}
-		for i, s := range p.singles {
-			if g.Width() < s.Width() {
-				p.singles = append(p.singles[:i+1], p.singles[i:]...)
-				p.singles[i] = g
+		for i, s := range pool.singles {
+			if gap.Width() < s.Width() {
+				pool.singles = append(pool.singles[:i+1], pool.singles[i:]...)
+				pool.singles[i] = gap
 				return
 			}
-			p.singles = append(p.singles, g)
 		}
+		pool.singles = append(pool.singles, gap)
 	case Array:
-		if len(p.arrays) == 0 {
-			p.arrays = append(p.arrays, g)
+		if len(pool.arrays) == 0 {
+			pool.arrays = append(pool.arrays, gap)
 			return
 		}
-		for i, a := range p.arrays {
-			if g.Width() < a.Width() {
-				p.arrays = append(p.arrays[:i+1], p.arrays[i:]...)
-				p.arrays[i] = g
+		for i, a := range pool.arrays {
+			if gap.Width() < a.Width() {
+				pool.arrays = append(pool.arrays[:i+1], pool.arrays[i:]...)
+				pool.arrays[i] = gap
 
 				return
 			}
@@ -42,10 +38,10 @@ func (p *Pool) Add(g Gap) {
 // writeSafe parameter indicates whether gap has to be write safe.
 // If writeSafe = true, then gap must be write safe.
 // if writeSafe = false, then gap can be write safe, but does not have to.
-func (p *Pool) GetSingle(width int64, writeSafe bool) (Single, bool) {
-	for i, s := range p.singles {
+func (pool *Pool) GetSingle(width int64, writeSafe bool) (Single, bool) {
+	for i, s := range pool.singles {
 		if (s.Width() >= width) && (!writeSafe || (writeSafe && s.WriteSafe)) {
-			p.singles = append(p.singles[:i], p.singles[i+1:]...)
+			pool.singles = append(pool.singles[:i], pool.singles[i+1:]...)
 			return s, true
 		}
 	}

@@ -60,3 +60,4 @@ jobs:
       - run: go version
       - run: make build
       - run: make test-registerification
+      - run: make test-regression

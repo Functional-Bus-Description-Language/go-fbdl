@@ -18,6 +18,7 @@ help:
 	@echo "  test-instantiating      Run instantiating tests."
 	@echo "  test-parsing            Run parsing tests."
 	@echo "  test-registerification  Run registerification tests."
+	@echo "  test-regression         Run regression tests."
 	@echo "  test-expr               Run expression evaluation tests."
 	@echo "Other targets:"
 	@echo "  help                Print help message."
@@ -53,10 +54,13 @@ test-instantiating:
 test-registerification:
 	@./scripts/reg-tests.sh
 
+test-regression:
+	@./scripts/regression-tests.sh
+
 test-expr:
 	@./scripts/expr-tests.sh
 
-test-all: test test-parsing test-expr test-instantiating test-registerification
+test-all: test test-parsing test-expr test-instantiating test-registerification test-regression
 
 
 # Installation targets

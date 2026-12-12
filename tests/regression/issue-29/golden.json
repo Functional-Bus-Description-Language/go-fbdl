@@ -1,0 +1,183 @@
+{
+  "Name": "main",
+  "Doc": "Regression for Pool.Add recording the same four-bit gap twice.\nThe old allocator placed both s1 and s2 in register 3, bits 28-31.\nAfter the fix:\n- s1 takes register 3, bits 28-31,\n- s2 takes register 4, bits 0-3.",
+  "IsArray": false,
+  "Count": 1,
+  "Align": 0,
+  "Masters": 1,
+  "Reset": "",
+  "Width": 32,
+  "Sizes": {
+    "Own": 5,
+    "OwnAligned": 8,
+    "Cumulated": 5,
+    "Aligned": 8
+  },
+  "AddrSpace": {
+    "Start": 0,
+    "End": 7
+  },
+  "Consts": {
+    "Bools": null,
+    "BoolLists": null,
+    "Floats": null,
+    "Ints": null,
+    "IntLists": null,
+    "Strings": null
+  },
+  "Blackboxes": null,
+  "Configs": [
+    {
+      "Name": "c1",
+      "Doc": "",
+      "IsArray": false,
+      "Count": 1,
+      "Atomic": true,
+      "InitValue": "",
+      "Range": null,
+      "ReadValue": "",
+      "ResetValue": "",
+      "Width": 30,
+      "Access": {
+        "Type": "SingleOneReg",
+        "RegCount": 1,
+        "RegWidth": 32,
+        "ItemCount": 1,
+        "ItemWidth": 30,
+        "StartAddr": 1,
+        "EndAddr": 1,
+        "StartBit": 0,
+        "EndBit": 29,
+        "StartRegWidth": 30,
+        "EndRegWidth": 30
+      }
+    },
+    {
+      "Name": "c2",
+      "Doc": "",
+      "IsArray": false,
+      "Count": 1,
+      "Atomic": true,
+      "InitValue": "",
+      "Range": null,
+      "ReadValue": "",
+      "ResetValue": "",
+      "Width": 29,
+      "Access": {
+        "Type": "SingleOneReg",
+        "RegCount": 1,
+        "RegWidth": 32,
+        "ItemCount": 1,
+        "ItemWidth": 29,
+        "StartAddr": 2,
+        "EndAddr": 2,
+        "StartBit": 0,
+        "EndBit": 28,
+        "StartRegWidth": 29,
+        "EndRegWidth": 29
+      }
+    },
+    {
+      "Name": "c3",
+      "Doc": "",
+      "IsArray": false,
+      "Count": 1,
+      "Atomic": true,
+      "InitValue": "",
+      "Range": null,
+      "ReadValue": "",
+      "ResetValue": "",
+      "Width": 28,
+      "Access": {
+        "Type": "SingleOneReg",
+        "RegCount": 1,
+        "RegWidth": 32,
+        "ItemCount": 1,
+        "ItemWidth": 28,
+        "StartAddr": 3,
+        "EndAddr": 3,
+        "StartBit": 0,
+        "EndBit": 27,
+        "StartRegWidth": 28,
+        "EndRegWidth": 28
+      }
+    }
+  ],
+  "Groups": null,
+  "Irqs": null,
+  "Masks": null,
+  "Procs": null,
+  "Statics": [
+    {
+      "Name": "ID",
+      "Doc": "Bus identifier.",
+      "IsArray": false,
+      "Count": 1,
+      "InitValue": "x\"49911b4b\"",
+      "ReadValue": "",
+      "ResetValue": "",
+      "Width": 32,
+      "Access": {
+        "Type": "SingleOneReg",
+        "RegCount": 1,
+        "RegWidth": 32,
+        "ItemCount": 1,
+        "ItemWidth": 32,
+        "StartAddr": 0,
+        "EndAddr": 0,
+        "StartBit": 0,
+        "EndBit": 31,
+        "StartRegWidth": 32,
+        "EndRegWidth": 32
+      }
+    }
+  ],
+  "Statuses": [
+    {
+      "Name": "s1",
+      "Doc": "",
+      "IsArray": false,
+      "Count": 1,
+      "Atomic": true,
+      "ReadValue": "",
+      "Width": 4,
+      "Access": {
+        "Type": "SingleOneReg",
+        "RegCount": 1,
+        "RegWidth": 32,
+        "ItemCount": 1,
+        "ItemWidth": 4,
+        "StartAddr": 3,
+        "EndAddr": 3,
+        "StartBit": 28,
+        "EndBit": 31,
+        "StartRegWidth": 4,
+        "EndRegWidth": 4
+      }
+    },
+    {
+      "Name": "s2",
+      "Doc": "",
+      "IsArray": false,
+      "Count": 1,
+      "Atomic": true,
+      "ReadValue": "",
+      "Width": 4,
+      "Access": {
+        "Type": "SingleOneReg",
+        "RegCount": 1,
+        "RegWidth": 32,
+        "ItemCount": 1,
+        "ItemWidth": 4,
+        "StartAddr": 4,
+        "EndAddr": 4,
+        "StartBit": 0,
+        "EndBit": 3,
+        "StartRegWidth": 4,
+        "EndRegWidth": 4
+      }
+    }
+  ],
+  "Streams": null,
+  "Subblocks": null
+}
