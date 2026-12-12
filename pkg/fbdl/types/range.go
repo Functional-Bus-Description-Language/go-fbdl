@@ -1,14 +1,19 @@
 package types
 
-import "math"
+import (
+	"cmp"
+	"math"
+	"slices"
+)
 
 // The Range interface represents range type from the FBDL specification.
 //
 // Check SingleRange and ArrayRange structs documentation for more details.
 type Range interface {
 	isRange()
-	BitWidth() int64 // Returns bit width required to represent the range.
+	BitWidth() int64           // Returns bit width required to represent the range.
 	Overlaps(other Range) bool // True if both ranges contain a common value.
+	IsWithin(outer Range) bool // True if outer contains every value of the range.
 }
 
 // The SingleRange struct represents possible single value range.
@@ -42,6 +47,25 @@ func (sr SingleRange) Overlaps(other Range) bool {
 	default:
 		return false
 	}
+}
+
+func (sr SingleRange) IsWithin(outer Range) bool {
+	return ArrayRange{sr}.IsWithin(outer)
+}
+
+func (sr SingleRange) isWithinSorted(outer ArrayRange) bool {
+	// next is the first value in sr that still needs coverage.
+	next := sr.Start
+	for _, interval := range outer {
+		if interval.Start > next {
+			return false
+		}
+		if interval.End >= sr.End {
+			return true
+		}
+		next = max(next, interval.End+1)
+	}
+	return false
 }
 
 func (sr SingleRange) Shift(offset int64) SingleRange {
@@ -80,4 +104,34 @@ func (ar ArrayRange) Overlaps(other Range) bool {
 		}
 	}
 	return false
+}
+
+func (ar ArrayRange) IsWithin(outer Range) bool {
+	var intervals ArrayRange
+	switch outer := outer.(type) {
+	case SingleRange:
+		intervals = ArrayRange{outer}
+	case *SingleRange:
+		return outer != nil && ar.IsWithin(*outer)
+	case ArrayRange:
+		intervals = outer
+	case *ArrayRange:
+		return outer != nil && ar.IsWithin(*outer)
+	default:
+		return false
+	}
+
+	if len(intervals) > 1 {
+		intervals = slices.Clone(intervals)
+		slices.SortFunc(intervals, func(a, b SingleRange) int {
+			return cmp.Compare(a.Start, b.Start)
+		})
+	}
+
+	for _, sr := range ar {
+		if !sr.isWithinSorted(intervals) {
+			return false
+		}
+	}
+	return true
 }
