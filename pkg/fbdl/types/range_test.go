@@ -53,3 +53,75 @@ func TestArrayRangeWidth(t *testing.T) {
 		}
 	}
 }
+
+func TestRangeOverlaps(t *testing.T) {
+	tests := []struct {
+		name        string
+		left, right Range
+		want        bool
+	}{
+		{
+			"shared endpoint",
+			SingleRange{Start: 1, End: 3},
+			SingleRange{Start: 3, End: 4},
+			true,
+		},
+		{
+			"contained singleton",
+			SingleRange{Start: 1, End: 3},
+			SingleRange{Start: 2, End: 2},
+			true,
+		},
+		{
+			"adjacent ranges",
+			SingleRange{Start: 1, End: 3},
+			SingleRange{Start: 4, End: 7},
+			false,
+		},
+		{
+			"array member",
+			SingleRange{Start: 1, End: 3},
+			ArrayRange{{Start: 8, End: 10}, {Start: 1, End: 3}},
+			true,
+		},
+		{
+			"array gap",
+			SingleRange{Start: 4, End: 7},
+			ArrayRange{{Start: 8, End: 10}, {Start: 1, End: 3}},
+			false,
+		},
+		{
+			"overlapping arrays",
+			ArrayRange{{Start: 8, End: 10}, {Start: 1, End: 3}},
+			ArrayRange{{Start: 5, End: 6}, {Start: 3, End: 4}},
+			true,
+		},
+		{
+			"disjoint arrays",
+			ArrayRange{{Start: 8, End: 10}, {Start: 1, End: 3}},
+			ArrayRange{{Start: 4, End: 7}, {Start: 11, End: 12}},
+			false,
+		},
+		{
+			"empty array",
+			ArrayRange{{Start: 8, End: 10}, {Start: 1, End: 3}},
+			ArrayRange{},
+			false,
+		},
+		{
+			"pointers",
+			&SingleRange{Start: 1, End: 3},
+			&ArrayRange{{Start: 8, End: 10}, {Start: 1, End: 3}},
+			true,
+		},
+	}
+
+	for _, test := range tests {
+		if got := test.left.Overlaps(test.right); got != test.want {
+			t.Errorf("%s: left.Overlaps(right) = %t, want %t", test.name, got, test.want)
+		}
+		if got := test.right.Overlaps(test.left); got != test.want {
+			t.Errorf("%s: right.Overlaps(left) = %t, want %t", test.name, got, test.want)
+		}
+	}
+}
