@@ -41,6 +41,12 @@ func makeFunctionality(typeChain []parser.Functionality) (fn.Func, error) {
 				Toks: []token.Token{inst.Tok()},
 			}
 		}
+		if count == 0 {
+			return fn.Func{}, token.Error{
+				Msg:  fmt.Sprintf("functionality '%s' has zero array size", name),
+				Toks: []token.Token{inst.Tok()},
+			}
+		}
 	}
 
 	return fn.Func{

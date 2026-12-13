@@ -1,0 +1,4 @@
+main bus
+  p proc
+    empty [0]param; width = 8
+    value param; width = 8

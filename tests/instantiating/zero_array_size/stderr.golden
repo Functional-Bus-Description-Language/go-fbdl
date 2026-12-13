@@ -1,0 +1,5 @@
+error: functionality 'empty' has zero array size
+bus.fbd +3:5
+   |
+ 3 |     empty [0]param; width = 8
+   |     ^^^^^

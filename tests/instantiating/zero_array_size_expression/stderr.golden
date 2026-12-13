@@ -1,0 +1,5 @@
+error: functionality 's' has zero array size
+bus.fbd +2:3
+   |
+ 2 |   s [2 - 2]status
+   |   ^
