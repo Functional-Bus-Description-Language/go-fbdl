@@ -66,10 +66,10 @@ func TestBlockAddressSpaces(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := checkBlockAddrSpaces(&tt.bus)
+			err := Bus(&tt.bus)
 			if err == nil {
 				t.Fatalf(
-					"%s:\n\ncheckBlockAddrSpaces() returned nil, want error %q",
+					"%s:\n\nBus() returned nil, want error %q",
 					tt.name, tt.wantErr,
 				)
 			}

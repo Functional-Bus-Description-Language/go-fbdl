@@ -2,6 +2,7 @@
 // The compiler calls [Bus] after registerification and rejects the map
 // if any check fails.
 //
-// Checks run concurrently and treat the map as read-only. The block address
-// space check requires sibling blocks to occupy disjoint address ranges.
+// The block address space check runs first and requires sibling blocks to
+// occupy disjoint address ranges. The remaining checks run concurrently for
+// each block and treat the map as read-only.
 package check
