@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/args"
+	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/check"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/ins"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/parser"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/reg"
@@ -52,6 +53,11 @@ func main() {
 
 	if bus != nil {
 		reg.Registerify(bus, args.AddTimestamp)
+	}
+
+	err = check.Bus(bus)
+	if err != nil {
+		log.Fatal(err)
 	}
 
 	if args.DumpConsts != "" {

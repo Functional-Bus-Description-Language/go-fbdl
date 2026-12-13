@@ -5,6 +5,13 @@ import (
 	"testing"
 )
 
+func TestArrayRangeString(t *testing.T) {
+	var rng Range = ArrayRange{{Start: 1, End: 3}, {Start: 8, End: 10}}
+	if got, want := rng.String(), "[1:3, 8:10]"; got != want {
+		t.Errorf("formatting range: got %q, want %q", got, want)
+	}
+}
+
 func TestSingleRangeWidth(t *testing.T) {
 	var tests = []struct {
 		sr   SingleRange

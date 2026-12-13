@@ -2,8 +2,10 @@ package types
 
 import (
 	"cmp"
+	"fmt"
 	"math"
 	"slices"
+	"strings"
 )
 
 // The Range interface represents range type from the FBDL specification.
@@ -11,6 +13,7 @@ import (
 // Check SingleRange and ArrayRange structs documentation for more details.
 type Range interface {
 	isRange()
+	fmt.Stringer
 	BitWidth() int64           // Returns bit width required to represent the range.
 	Overlaps(other Range) bool // True if both ranges contain a common value.
 	IsWithin(outer Range) bool // True if outer contains every value of the range.
@@ -29,6 +32,10 @@ type SingleRange struct {
 func (sr SingleRange) Type() string { return "single range" }
 
 func (sr SingleRange) isRange() {}
+
+func (sr SingleRange) String() string {
+	return fmt.Sprintf("%d:%d", sr.Start, sr.End)
+}
 
 func (sr SingleRange) BitWidth() int64 {
 	return int64(math.Ceil(math.Log2(float64(sr.End + 1))))
@@ -81,6 +88,14 @@ type ArrayRange []SingleRange
 func (ar ArrayRange) Type() string { return "array range" }
 
 func (ar ArrayRange) isRange() {}
+
+func (ar ArrayRange) String() string {
+	intervals := make([]string, len(ar))
+	for i, sr := range ar {
+		intervals[i] = sr.String()
+	}
+	return "[" + strings.Join(intervals, ", ") + "]"
+}
 
 // TODO: This function can potentially be removed.
 func (ar ArrayRange) IsEmpty() bool {

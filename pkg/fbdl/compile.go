@@ -1,6 +1,7 @@
 package fbdl
 
 import (
+	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/check"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/ins"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/parser"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/reg"
@@ -29,6 +30,9 @@ func Compile(mainPath, mainName string, addTimestamp bool) (*fn.Block, map[strin
 	}
 
 	reg.Registerify(bus, addTimestamp)
+	if err := check.Bus(bus); err != nil {
+		return nil, nil, err
+	}
 
 	return bus, pkgs, nil
 }
