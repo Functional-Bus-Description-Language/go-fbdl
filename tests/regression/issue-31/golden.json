@@ -1,6 +1,6 @@
 {
   "Name": "main",
-  "Doc": "",
+  "Doc": "This is correct description.\nIt shall not lead to panic.",
   "IsArray": false,
   "Count": 1,
   "Align": 0,
@@ -37,7 +37,7 @@
       "Doc": "Bus identifier.",
       "IsArray": false,
       "Count": 1,
-      "InitValue": "x\"fcac0799\"",
+      "InitValue": "x\"7dd71c6f\"",
       "ReadValue": "",
       "ResetValue": "",
       "Width": 32,
