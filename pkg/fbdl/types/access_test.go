@@ -1,6 +1,7 @@
 package types
 
 import (
+	"math"
 	"testing"
 )
 
@@ -199,6 +200,37 @@ func TestMakeArrayNRegs(t *testing.T) {
 				EndRegWidth:   32,
 			},
 		},
+		// 2^53 + 1 rounds down when converted to float64.
+		{0, 1<<53 + 1, 0, 1,
+			Access{
+				Type:          "ArrayNRegs",
+				RegCount:      1<<48 + 1,
+				RegWidth:      32,
+				ItemCount:     1<<53 + 1,
+				ItemWidth:     1,
+				StartAddr:     0,
+				EndAddr:       1 << 48,
+				StartBit:      0,
+				EndBit:        0,
+				StartRegWidth: 32,
+				EndRegWidth:   1,
+			},
+		},
+		{0, math.MaxInt64, 2, 1,
+			Access{
+				Type:          "ArrayNRegs",
+				RegCount:      1<<58 + 1,
+				RegWidth:      32,
+				ItemCount:     math.MaxInt64,
+				ItemWidth:     1,
+				StartAddr:     0,
+				EndAddr:       1 << 58,
+				StartBit:      2,
+				EndBit:        0,
+				StartRegWidth: 30,
+				EndRegWidth:   1,
+			},
+		},
 	}
 
 	for i, test := range tests {
@@ -338,6 +370,22 @@ func TestMakeArrayNInRegMInEndReg(t *testing.T) {
 				EndBit:        1,
 				StartRegWidth: 32,
 				EndRegWidth:   2,
+			},
+		},
+		// 2^53 + 1 rounds down when converted to float64.
+		{0, 1<<53 + 1, 16,
+			Access{
+				Type:          "ArrayNInRegMInEndReg",
+				RegCount:      1<<52 + 1,
+				RegWidth:      32,
+				ItemCount:     1<<53 + 1,
+				ItemWidth:     16,
+				StartAddr:     0,
+				EndAddr:       1 << 52,
+				StartBit:      0,
+				EndBit:        15,
+				StartRegWidth: 32,
+				EndRegWidth:   16,
 			},
 		},
 	}

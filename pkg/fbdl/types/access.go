@@ -1,9 +1,6 @@
 package types
 
-import (
-	"fmt"
-	"math"
-)
+import "fmt"
 
 // Access struct represents information required to access a given functionality.
 //
@@ -205,8 +202,16 @@ func MakeArrayNRegsAccess(itemCount, startAddr, startBit, width int64) Access {
 	totalWidth := itemCount * width
 	firstRegWidth := busWidth - startBit
 
-	regCount := int64(math.Ceil((float64(totalWidth)-float64(firstRegWidth))/float64(busWidth))) + 1
-	endBit := (startBit + totalWidth - 1) % busWidth
+	regCount := int64(1)
+	var endBit int64
+	if totalWidth <= firstRegWidth {
+		endBit = startBit + totalWidth - 1
+	} else {
+		// Count from the second register to avoid overflowing startBit + totalWidth.
+		lastBit := totalWidth - firstRegWidth - 1
+		regCount = 2 + lastBit/busWidth
+		endBit = lastBit % busWidth
+	}
 
 	return Access{
 		Type:          "ArrayNRegs",
@@ -288,7 +293,7 @@ func MakeArrayNInRegMInEndRegAccess(itemCount, startAddr, width int64) Access {
 		panic("itemsInEndReg = 0, use ArrayNInReg")
 	}
 
-	regCount := int64(math.Ceil(float64(itemCount) / float64(itemsInReg)))
+	regCount := itemCount/itemsInReg + 1
 
 	return Access{
 		Type:          "ArrayNInRegMInEndReg",
