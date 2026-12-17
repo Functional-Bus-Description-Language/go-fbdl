@@ -75,6 +75,36 @@ func TestMakeSingle(t *testing.T) {
 				EndRegWidth:   32,
 			},
 		},
+		{4, 30, 34,
+			Access{
+				Type:          "SingleNRegs",
+				RegCount:      2,
+				RegWidth:      32,
+				ItemCount:     1,
+				ItemWidth:     34,
+				StartAddr:     4,
+				EndAddr:       5,
+				StartBit:      30,
+				EndBit:        31,
+				StartRegWidth: 2,
+				EndRegWidth:   32,
+			},
+		},
+		{5, 30, 35,
+			Access{
+				Type:          "SingleNRegs",
+				RegCount:      3,
+				RegWidth:      32,
+				ItemCount:     1,
+				ItemWidth:     35,
+				StartAddr:     5,
+				EndAddr:       7,
+				StartBit:      30,
+				EndBit:        0,
+				StartRegWidth: 2,
+				EndRegWidth:   1,
+			},
+		},
 	}
 
 	for i, test := range tests {
@@ -481,6 +511,21 @@ func TestAccessConstructorPanics(t *testing.T) {
 			name: "SingleOneReg",
 			call: func() { MakeSingleOneRegAccess(0, 31, 2) },
 			want: "cannot make SingleOneReg, startBit + width > busWidth, (31 + 2 > 32)",
+		},
+		{
+			name: "SingleNRegs/negative start bit",
+			call: func() { MakeSingleNRegsAccess(0, -1, 64) },
+			want: "invalid startBit -1 for busWidth 32",
+		},
+		{
+			name: "SingleNRegs/start bit outside register",
+			call: func() { MakeSingleNRegsAccess(0, 32, 64) },
+			want: "invalid startBit 32 for busWidth 32",
+		},
+		{
+			name: "SingleNRegs/exact fit in first register",
+			call: func() { MakeSingleNRegsAccess(0, 8, 24) },
+			want: "item fits in one register, use SingleOneReg",
 		},
 		{
 			name: "ArrayOneReg",

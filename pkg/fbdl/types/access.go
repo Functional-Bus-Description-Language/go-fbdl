@@ -82,19 +82,19 @@ func MakeSingleOneRegAccess(addr, startBit, width int64) Access {
 //	|| c(0) || || c(1) || || c(2) | 24 bits gap ||
 //	---------- ---------- ------------------------
 func MakeSingleNRegsAccess(addr, startBit, width int64) Access {
-	regCount := int64(1)
-
-	endBit := int64(0)
-	w := busWidth - startBit
-	for {
-		regCount += 1
-		if w+busWidth < width {
-			w += busWidth
-		} else {
-			endBit = width - w - 1
-			break
-		}
+	if startBit < 0 || startBit >= busWidth {
+		panic(fmt.Sprintf("invalid startBit %d for busWidth %d", startBit, busWidth))
 	}
+
+	firstRegWidth := busWidth - startBit
+	if width <= firstRegWidth {
+		panic("item fits in one register, use SingleOneReg")
+	}
+
+	// Index the last bit relative to the start of the second register.
+	lastBit := width - firstRegWidth - 1
+	regCount := 2 + lastBit/busWidth
+	endBit := lastBit % busWidth
 
 	return Access{
 		Type:          "SingleNRegs",
@@ -106,7 +106,7 @@ func MakeSingleNRegsAccess(addr, startBit, width int64) Access {
 		EndAddr:       addr + regCount - 1,
 		StartBit:      startBit,
 		EndBit:        endBit,
-		StartRegWidth: busWidth - startBit,
+		StartRegWidth: firstRegWidth,
 		EndRegWidth:   endBit + 1,
 	}
 }
