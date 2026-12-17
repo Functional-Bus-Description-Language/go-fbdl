@@ -1,0 +1,85 @@
+{
+  "Name": "main",
+  "Doc": "",
+  "IsArray": false,
+  "Count": 1,
+  "Align": 0,
+  "Masters": 1,
+  "Reset": "",
+  "Width": 32,
+  "Sizes": {
+    "Own": 3,
+    "OwnAligned": 4,
+    "Cumulated": 3,
+    "Aligned": 4
+  },
+  "AddrSpace": {
+    "Start": 0,
+    "End": 3
+  },
+  "Consts": {
+    "Bools": null,
+    "BoolLists": null,
+    "Floats": null,
+    "Ints": null,
+    "IntLists": null,
+    "Strings": null
+  },
+  "Blackboxes": null,
+  "Configs": null,
+  "Groups": null,
+  "Irqs": null,
+  "Masks": null,
+  "Procs": null,
+  "Statics": [
+    {
+      "Name": "ID",
+      "Doc": "Bus identifier.",
+      "IsArray": false,
+      "Count": 1,
+      "InitValue": "x\"fcac0799\"",
+      "ReadValue": "",
+      "ResetValue": "",
+      "Width": 32,
+      "Access": {
+        "Type": "SingleOneReg",
+        "RegCount": 1,
+        "RegWidth": 32,
+        "ItemCount": 1,
+        "ItemWidth": 32,
+        "StartAddr": 0,
+        "EndAddr": 0,
+        "StartBit": 0,
+        "EndBit": 31,
+        "StartRegWidth": 32,
+        "EndRegWidth": 32
+      }
+    }
+  ],
+  "Statuses": [
+    {
+      "Name": "s",
+      "Doc": "",
+      "IsArray": true,
+      "Count": 5,
+      "Atomic": false,
+      "ReadValue": "",
+      "Width": 8,
+      "Access": {
+        "Type": "ArrayNInRegMInEndReg",
+        "RegCount": 2,
+        "RegWidth": 32,
+        "ItemCount": 5,
+        "ItemWidth": 8,
+        "StartAddr": 1,
+        "EndAddr": 2,
+        "StartBit": 0,
+        "EndBit": 7,
+        "StartRegWidth": 32,
+        "EndRegWidth": 8
+      }
+    }
+  ],
+  "Streams": null,
+  "Subblocks": null
+}

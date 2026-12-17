@@ -1,0 +1,6 @@
+# This is correct description.
+# It shall not lead to panic.
+main bus
+  s [5]status
+    width = 8
+    atomic = false

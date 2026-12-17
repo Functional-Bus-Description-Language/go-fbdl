@@ -10,7 +10,7 @@ import (
 // regAtomicStatus registerifies an atomic Status functionality.
 func regAtomicStatus(st *fn.Status, addr int64, gp *gap.Pool) int64 {
 	if st.IsArray {
-		return regAtomicStatusArray(st, addr, gp)
+		return regStatusArray(st, addr, gp)
 	}
 	return regAtomicStatusSingle(st, addr, gp)
 }
@@ -39,7 +39,7 @@ func regAtomicStatusSingle(st *fn.Status, addr int64, gp *gap.Pool) int64 {
 	return addr
 }
 
-func regAtomicStatusArray(st *fn.Status, addr int64, gp *gap.Pool) int64 {
+func regStatusArray(st *fn.Status, addr int64, gp *gap.Pool) int64 {
 	var acs types.Access
 
 	// TODO: In all below branches a potential gap can be added.
@@ -67,7 +67,7 @@ func regAtomicStatusArray(st *fn.Status, addr int64, gp *gap.Pool) int64 {
 // regNonAtomicStatus registerifies a Non-Atomic Status functionality.
 func regNonAtomicStatus(st *fn.Status, addr int64, gp *gap.Pool) int64 {
 	if st.IsArray {
-		return regNonAtomicStatusArray(st, addr, gp)
+		return regStatusArray(st, addr, gp)
 	}
 	return regNonAtomicStatusSingle(st, addr, gp)
 }
@@ -90,30 +90,6 @@ func regNonAtomicStatusSingle(st *fn.Status, addr int64, gp *gap.Pool) int64 {
 			WriteSafe: true,
 		})
 	}
-
-	st.Access = acs
-
-	return addr
-}
-
-func regNonAtomicStatusArray(st *fn.Status, addr int64, gp *gap.Pool) int64 {
-	var acs types.Access
-
-	if st.Count*st.Width <= busWidth {
-		acs = types.MakeArrayOneRegAccess(st.Count, addr, 0, st.Width)
-		// TODO: This is a place for adding a potential Gap.
-	} else if busWidth/2 < st.Width && st.Width <= busWidth {
-		acs = types.MakeArrayOneInRegAccess(st.Count, addr, 0, st.Width)
-		// TODO: This is a place for adding a potential Gap.
-	} else if busWidth%st.Width == 0 || st.Count <= busWidth/st.Width || st.Width < busWidth/2 {
-		acs = types.MakeArrayNInRegAccess(st.Count, addr, st.Width)
-		// TODO: This is a place for adding a potential Gap.
-	} else if st.Width > busWidth {
-		acs = types.MakeArrayOneInNRegsAccess(st.Count, addr, st.Width)
-	} else {
-		panic("unimplemented")
-	}
-	addr += acs.RegCount
 
 	st.Access = acs
 

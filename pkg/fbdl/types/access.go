@@ -323,7 +323,7 @@ func MakeArrayNInRegMInEndRegAccess(itemCount, startAddr, width int64) Access {
 //	|| c[0](0) || || c[0](1) | 31 bits gap || || c[1](0) || || c[1](1) | 31 bits gap ||
 //	------------- --------------------------- ------------- ---------------------------
 //
-// MakeArrayOneInNRegsAccess makes ArrayNInRegMInEndReg starting from bit 0,
+// MakeArrayOneInNRegsAccess makes ArrayOneInNRegs starting from bit 0,
 // and placing as many items within single register as possible.
 func MakeArrayOneInNRegsAccess(itemCount, startAddr, width int64) Access {
 	if width <= busWidth {
