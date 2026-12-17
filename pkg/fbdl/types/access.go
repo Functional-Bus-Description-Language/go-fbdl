@@ -206,12 +206,7 @@ func MakeArrayNRegsAccess(itemCount, startAddr, startBit, width int64) Access {
 	firstRegWidth := busWidth - startBit
 
 	regCount := int64(math.Ceil((float64(totalWidth)-float64(firstRegWidth))/float64(busWidth))) + 1
-	endBit := (startBit + itemCount*width - 1) % busWidth
-
-	startRegWidth := busWidth - startBit
-	if regCount == 1 {
-		startRegWidth = itemCount*width - startBit
-	}
+	endBit := (startBit + totalWidth - 1) % busWidth
 
 	return Access{
 		Type:          "ArrayNRegs",
@@ -223,8 +218,8 @@ func MakeArrayNRegsAccess(itemCount, startAddr, startBit, width int64) Access {
 		EndAddr:       startAddr + regCount - 1,
 		StartBit:      startBit,
 		EndBit:        endBit,
-		StartRegWidth: startRegWidth,
-		EndRegWidth:   endBit + 1,
+		StartRegWidth: min(totalWidth, firstRegWidth),
+		EndRegWidth:   min(totalWidth, endBit+1),
 	}
 }
 
@@ -305,7 +300,7 @@ func MakeArrayNInRegMInEndRegAccess(itemCount, startAddr, width int64) Access {
 		EndAddr:       startAddr + regCount - 1,
 		StartBit:      0,
 		EndBit:        itemsInEndReg*width - 1,
-		StartRegWidth: width * itemsInReg,
+		StartRegWidth: width * min(itemCount, itemsInReg),
 		EndRegWidth:   width * itemsInEndReg,
 	}
 }

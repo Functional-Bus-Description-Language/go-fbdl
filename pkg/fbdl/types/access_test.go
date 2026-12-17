@@ -124,6 +124,21 @@ func TestMakeArrayNRegs(t *testing.T) {
 				EndRegWidth:   20,
 			},
 		},
+		{1, 2, 8, 4,
+			Access{
+				Type:          "ArrayNRegs",
+				RegCount:      1,
+				RegWidth:      32,
+				ItemCount:     2,
+				ItemWidth:     4,
+				StartAddr:     1,
+				EndAddr:       1,
+				StartBit:      8,
+				EndBit:        15,
+				StartRegWidth: 8,
+				EndRegWidth:   8,
+			},
+		},
 		{2, 2, 20, 23,
 			Access{
 				Type:          "ArrayNRegs",
@@ -250,6 +265,21 @@ func TestMakeArrayNInRegMInEndReg(t *testing.T) {
 		width     int64
 		want      Access
 	}{
+		{0, 2, 7,
+			Access{
+				Type:          "ArrayNInRegMInEndReg",
+				RegCount:      1,
+				RegWidth:      32,
+				ItemCount:     2,
+				ItemWidth:     7,
+				StartAddr:     0,
+				EndAddr:       0,
+				StartBit:      0,
+				EndBit:        13,
+				StartRegWidth: 14,
+				EndRegWidth:   14,
+			},
+		},
 		{0, 5, 7,
 			Access{
 				Type:          "ArrayNInRegMInEndReg",
@@ -438,5 +468,56 @@ func TestMakeArrayOneInReg(t *testing.T) {
 		if got != test.want {
 			t.Errorf("[%d] got %v, want %v", i, got, test.want)
 		}
+	}
+}
+
+func TestAccessConstructorPanics(t *testing.T) {
+	tests := []struct {
+		name string
+		call func()
+		want string
+	}{
+		{
+			name: "SingleOneReg",
+			call: func() { MakeSingleOneRegAccess(0, 31, 2) },
+			want: "cannot make SingleOneReg, startBit + width > busWidth, (31 + 2 > 32)",
+		},
+		{
+			name: "ArrayOneReg",
+			call: func() { MakeArrayOneRegAccess(4, 0, 1, 8) },
+			want: "cannot make ArrayOneReg, startBit + (width * itemCount) > busWidth, (1 + (8 * 4) > 32)",
+		},
+		{
+			name: "ArrayOneInReg",
+			call: func() { MakeArrayOneInRegAccess(3, 0, 8, 25) },
+			want: "cannot make ArrayOneInReg, startBit + width > busWidth, (8 + 25 > 32)",
+		},
+		{
+			name: "ArrayNInReg",
+			call: func() { MakeArrayNInRegAccess(5, 0, 8) },
+			want: "cannot make ArrayNInReg, itemCount % itemsInReg != 0, 5 % 4 != 0",
+		},
+		{
+			name: "ArrayNInRegMInEndReg",
+			call: func() { MakeArrayNInRegMInEndRegAccess(8, 0, 8) },
+			want: "itemsInEndReg = 0, use ArrayNInReg",
+		},
+		{
+			name: "ArrayOneInNRegs",
+			call: func() { MakeArrayOneInNRegsAccess(2, 0, 32) },
+			want: "width <= busWidth, 32 <= 32",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			defer func() {
+				if got := recover(); got != test.want {
+					t.Errorf("got panic %v, want %q", got, test.want)
+				}
+			}()
+
+			test.call()
+		})
 	}
 }
