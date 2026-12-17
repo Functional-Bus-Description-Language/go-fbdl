@@ -1,6 +1,7 @@
 package check
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/fn"
@@ -80,5 +81,59 @@ func TestConfigStatusOverlap(t *testing.T) {
 				t.Errorf("Bus() = %v, want %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestConfigMaskOverlap(t *testing.T) {
+	types.Init(32)
+
+	// Each config ends in register 6, occupying bits 0 through EndBit there.
+	configs := []types.Access{
+		types.MakeSingleOneRegAccess(6, 0, 8),
+		types.MakeSingleNRegsAccess(5, 0, 44),
+		types.MakeArrayOneRegAccess(3, 6, 0, 5),
+		types.MakeArrayOneInRegAccess(3, 4, 0, 20),
+		types.MakeArrayNRegsAccess(6, 4, 0, 14),
+		types.MakeArrayNInRegAccess(6, 4, 15),
+		types.MakeArrayNInRegMInEndRegAccess(5, 4, 15),
+		types.MakeArrayOneInNRegsAccess(2, 3, 40),
+	}
+
+	// Each mask starts in register 6 and covers every config's last bit.
+	masks := []types.Access{
+		types.MakeSingleOneRegAccess(6, 7, 25),
+		types.MakeSingleNRegsAccess(6, 5, 40),
+		types.MakeArrayOneRegAccess(4, 6, 3, 7),
+		types.MakeArrayOneInRegAccess(3, 6, 2, 28),
+		types.MakeArrayNRegsAccess(4, 6, 1, 14),
+		types.MakeArrayNInRegAccess(6, 6, 15),
+		types.MakeArrayNInRegMInEndRegAccess(5, 6, 15),
+		types.MakeArrayOneInNRegsAccess(2, 6, 33),
+	}
+
+	for ic, cfg := range configs {
+		for im, mask := range masks {
+			t.Run(cfg.Type+"/"+mask.Type, func(t *testing.T) {
+				block := fn.Block{
+					Func:      fn.Func{Name: "main"},
+					AddrSpace: types.SingleRange{Start: 0, End: mask.EndAddr},
+					Configs: []*fn.Config{{
+						Func:   fn.Func{Name: "cfg"},
+						Access: cfg,
+					}},
+					Masks: []*fn.Mask{{
+						Func:   fn.Func{Name: "mask"},
+						Access: mask,
+					}},
+				}
+
+				want := fmt.Sprintf("accesses of 'main.cfg' and 'main.mask' overlap at register 6, bits %d:%d",
+					mask.StartBit, cfg.EndBit)
+				err := Bus(&block)
+				if err == nil || err.Error() != want {
+					t.Errorf("%d, %d:\ngot: %v\nwant: %q", ic, im, err, want)
+				}
+			})
+		}
 	}
 }
