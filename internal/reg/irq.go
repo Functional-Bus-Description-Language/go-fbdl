@@ -8,6 +8,19 @@ import (
 )
 
 func regIrq(irq *fn.Irq, addr int64, gp *gap.Pool) int64 {
+	// Edge outputs have no latched status to read or clear.
+	if irq.OutTrigger == "Edge" {
+		if !irq.AddEnable {
+			return addr
+		}
+		if irq.IsArray {
+			irq.EnableAccess = types.MakeArrayNRegsAccess(irq.Count, addr, 0, 1)
+		} else {
+			irq.EnableAccess = types.MakeSingleAccess(addr, 0, 1)
+		}
+		return addr + irq.EnableAccess.RegCount
+	}
+
 	if irq.IsArray {
 		return regIrqArray(irq, addr)
 	}
