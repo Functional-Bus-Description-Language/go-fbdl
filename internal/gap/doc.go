@@ -26,10 +26,11 @@
 //
 // The access type determines the shape of the gap. A [Single] covers bits
 // in one register. An [Array] covers the same bits in consecutive registers.
+// If no Single fits, the allocator can take one register from an Array.
 // An exact fit leaves no gap.
 //
 // Status arrays never use ArrayNRegs. That access type is intended only
-// for proc and stream functionalities.
+// for proc and stream parameters and returns, and for IRQ enable bits.
 //
 //   - SingleOneReg can use a Single wide enough for the status. Any unused
 //     bits above the status form a Single.
@@ -41,7 +42,9 @@
 //   - ArrayOneReg can use a Single wide enough for all items together.
 //     Any unused bits above the array form a Single.
 //   - ArrayOneInReg can use an Array with room for one item per register.
-//     Unused bits above each item form an Array.
+//     This also applies when several items would fit in a new register.
+//     Unused bits above each item form an Array. Any remaining registers
+//     retain the full width of the original gap.
 //   - ArrayNInReg packs as many whole items as possible into each register,
 //     starting at bit zero in new registers. Any unused high bits form
 //     an Array.

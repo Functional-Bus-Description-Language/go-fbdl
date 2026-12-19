@@ -189,7 +189,7 @@ func MakeArrayOneInRegAccess(itemCount, addr, startBit, width int64) Access {
 
 // ArrayNRegs packs array items continuously across consecutive registers.
 // An item can span a register boundary. This access type is intended only
-// for parameters and returns of proc and stream functionalities.
+// for proc and stream parameters and returns, and for IRQ enable bits.
 //
 //	Example:
 //
