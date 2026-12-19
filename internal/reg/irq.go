@@ -33,7 +33,7 @@ func regIrq(irq *fn.Irq, addr int64, gp *gap.Pool) int64 {
 // As irqs are registerified as the last ones, the function doesn't add any gap to the pool.
 func regIrqSingle(irq *fn.Irq, addr int64, gp *gap.Pool) int64 {
 	if !irq.AddEnable && irq.Clear == "Explicit" {
-		if g, ok := gp.GetSingle(1, true); ok {
+		if g, ok := gp.GetSingle(1, gap.ReadWrite); ok {
 			irq.Access = types.MakeSingleAccess(g.Addr, g.StartBit, 1)
 			clrAddr := g.Addr
 			irq.ClearAddr = &clrAddr

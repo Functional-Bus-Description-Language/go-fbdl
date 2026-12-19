@@ -5,7 +5,7 @@ type Array struct {
 	EndAddr   int64
 	StartBit  int64
 	EndBit    int64
-	WriteSafe bool
+	Type      Type
 }
 
 func (array Array) isGap()       {}

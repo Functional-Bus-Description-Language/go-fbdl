@@ -42,10 +42,10 @@ func regAtomicConfigSingle(cfg *fn.Config, addr int64, gp *gap.Pool) int64 {
 	acs := types.MakeSingleAccess(addr, 0, cfg.Width)
 	if acs.EndBit < busWidth-1 {
 		gp.Add(gap.Single{
-			Addr:      acs.EndAddr,
-			StartBit:  acs.EndBit + 1,
-			EndBit:    busWidth - 1,
-			WriteSafe: false,
+			Addr:     acs.EndAddr,
+			StartBit: acs.EndBit + 1,
+			EndBit:   busWidth - 1,
+			Type:     gap.ReadOnly,
 		})
 	}
 	addr += acs.RegCount
@@ -63,14 +63,14 @@ func regNonAtomicConfig(cfg *fn.Config, addr int64, gp *gap.Pool) int64 {
 }
 
 func regNonAtomicConfigSingle(cfg *fn.Config, addr int64, gp *gap.Pool) int64 {
-	// TODO: Check if there is write-safe gap at the end that can be utilized.
+	// TODO: Check if there is a ReadWrite gap at the end that can be utilized.
 	acs := types.MakeSingleAccess(addr, 0, cfg.Width)
 	if acs.EndBit < busWidth-1 {
 		gp.Add(gap.Single{
-			Addr:      acs.EndAddr,
-			StartBit:  acs.EndBit + 1,
-			EndBit:    busWidth - 1,
-			WriteSafe: false,
+			Addr:     acs.EndAddr,
+			StartBit: acs.EndBit + 1,
+			EndBit:   busWidth - 1,
+			Type:     gap.ReadOnly,
 		})
 	}
 	addr += acs.RegCount

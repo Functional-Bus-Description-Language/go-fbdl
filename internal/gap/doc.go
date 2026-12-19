@@ -1,0 +1,54 @@
+// Package gap implements types for handling gaps created in register during registerification process.
+//
+// Gap is a free space in a register that already contains some functionality.
+// Gaps are implemented to minimize the size of required address space to registerify functionalities.
+//
+// The following text describes what type of gaps can be created during functionality registerification.
+// Moreover, it describes what type of gaps can be used during functionality registerification.
+// The text is organized by functionality and access types.
+//
+// # Status
+//
+// A status is read-only. It can use a ReadOnly or ReadWrite gap, but never a
+// WriteOnly gap. Reading the register must be safe for all its occupants.
+// For example, a status read must not acknowledge a procedure or stream return.
+//
+// For a status with no read side effects, unused bits in a new register
+// form a ReadWrite gap. If the status uses part of an existing gap, the
+// remainder should retain the original gap type. For example, a ReadOnly
+// gap next to a config stays ReadOnly because writing the register would
+// also affect the config.
+//
+// If the read-value property is set, only the first read returns the actual
+// status value. Subsequent reads return the configured read-value. Reading
+// another functionality in the same register would count as that first
+// read, so the status can leave only a WriteOnly gap.
+//
+// The access type determines the shape of the gap. A [Single] covers bits
+// in one register. An [Array] covers the same bits in consecutive registers.
+// An exact fit leaves no gap.
+//
+//   - SingleOneReg can use a Single wide enough for the status. Any unused
+//     bits above the status form a Single.
+//   - SingleNRegs needs consecutive registers. It can start in a Single at
+//     the end of the last allocated register and continue in new registers.
+//     Using the gap shall not increase the number of registers the status
+//     spans compared with starting at bit zero of a new register.
+//     Unused bits in the final register form a Single.
+//   - ArrayOneReg can use a Single wide enough for all items together.
+//     Any unused bits above the array form a Single.
+//   - ArrayOneInReg can use an Array with room for one item per register.
+//     Unused bits above each item form an Array.
+//   - ArrayNInReg packs as many whole items as possible into each register,
+//     starting at bit zero in new registers. Any unused high bits form
+//     an Array.
+//   - ArrayNInRegMInEndReg packs fewer items into the last register.
+//     Unused high bits in the preceding registers form an Array, or a
+//     Single if there is only one preceding register. The last register
+//     leaves a separate, wider Single. For example, five 15-bit items
+//     in 32-bit registers leave two bits in each of the first two
+//     registers and 17 bits in the third.
+//   - ArrayOneInNRegs starts each item at bit zero of a new register.
+//     Unused bits in the last register of each item form separate Singles
+//     because those registers are not consecutive.
+package gap

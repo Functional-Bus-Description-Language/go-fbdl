@@ -1,12 +1,21 @@
 package gap
 
-// The gap represents a gap in the occupied registers.
-//
-// WriteSafe field indicates whether the gap is safe to be written.
-// In other words, it indicates whether registers with the particular gap contain only status information.
-// Adding writable functionality (for example config or mask) to a gap with WriteSafe set to false implies RMW operation on write.
-// Both to the new added functionality, and to the one already placed in the registers.
-// This requires the Gap structs to point to the Access structs, doesn't it?
+// Type describes the accesses that are safe for a functionality placed in a gap.
+// The zero value permits no access.
+type Type uint8
+
+const (
+	ReadOnly Type = 1 << iota
+	WriteOnly
+	ReadWrite = ReadOnly | WriteOnly
+)
+
+// Supports reports whether the gap allows all accesses required by a functionality.
+func (t Type) Supports(required Type) bool {
+	return required != 0 && t&required == required
+}
+
+// Gap represents unused bits in one or more occupied registers.
 type Gap interface {
 	isGap()
 	Width() int64

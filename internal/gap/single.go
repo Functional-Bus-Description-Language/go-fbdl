@@ -1,10 +1,10 @@
 package gap
 
 type Single struct {
-	Addr      int64
-	StartBit  int64
-	EndBit    int64
-	WriteSafe bool
+	Addr     int64
+	StartBit int64
+	EndBit   int64
+	Type     Type
 }
 
 func (single Single) isGap()       {}

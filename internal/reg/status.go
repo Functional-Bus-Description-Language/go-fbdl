@@ -12,31 +12,34 @@ func regAtomicStatus(st *fn.Status, addr int64, gp *gap.Pool) int64 {
 	if st.IsArray {
 		return regStatusArray(st, addr, gp)
 	}
-	return regAtomicStatusSingle(st, addr, gp)
+	return regStatusSingle(st, addr, gp)
 }
 
-func regAtomicStatusSingle(st *fn.Status, addr int64, gp *gap.Pool) int64 {
-	var acs types.Access
-
-	if g, ok := gp.GetSingle(st.Width, false); ok {
-		acs = types.MakeSingleAccess(g.Addr, g.StartBit, st.Width)
-	} else {
-		acs = types.MakeSingleAccess(addr, 0, st.Width)
-		addr += acs.RegCount
+func regStatusSingle(st *fn.Status, addr int64, gp *gap.Pool) int64 {
+	gapType := gap.ReadWrite
+	if st.ReadValue != "" {
+		// Reading another field in this register would consume the first read.
+		gapType = gap.WriteOnly
+	} else if g, ok := gp.GetSingle(st.Width, gap.ReadOnly); ok {
+		st.Access = types.MakeSingleAccess(g.Addr, g.StartBit, st.Width)
+		g.StartBit = st.Access.EndBit + 1
+		if g.StartBit <= g.EndBit {
+			gp.Add(g)
+		}
+		return addr
 	}
 
-	if acs.EndBit < busWidth-1 {
+	st.Access = types.MakeSingleAccess(addr, 0, st.Width)
+	if st.Access.EndBit < busWidth-1 {
 		gp.Add(gap.Single{
-			Addr:      acs.EndAddr,
-			StartBit:  acs.EndBit + 1,
-			EndBit:    busWidth - 1,
-			WriteSafe: true,
+			Addr:     st.Access.EndAddr,
+			StartBit: st.Access.EndBit + 1,
+			EndBit:   busWidth - 1,
+			Type:     gapType,
 		})
 	}
 
-	st.Access = acs
-
-	return addr
+	return addr + st.Access.RegCount
 }
 
 func regStatusArray(st *fn.Status, addr int64, gp *gap.Pool) int64 {
@@ -69,29 +72,5 @@ func regNonAtomicStatus(st *fn.Status, addr int64, gp *gap.Pool) int64 {
 	if st.IsArray {
 		return regStatusArray(st, addr, gp)
 	}
-	return regNonAtomicStatusSingle(st, addr, gp)
-}
-
-func regNonAtomicStatusSingle(st *fn.Status, addr int64, gp *gap.Pool) int64 {
-	var acs types.Access
-
-	if g, ok := gp.GetSingle(st.Width, false); ok {
-		acs = types.MakeSingleAccess(g.Addr, g.StartBit, st.Width)
-	} else {
-		acs = types.MakeSingleAccess(addr, 0, st.Width)
-		addr += acs.RegCount
-	}
-
-	if acs.EndBit < busWidth-1 {
-		gp.Add(gap.Single{
-			Addr:      acs.EndAddr,
-			StartBit:  acs.EndBit + 1,
-			EndBit:    busWidth - 1,
-			WriteSafe: true,
-		})
-	}
-
-	st.Access = acs
-
-	return addr
+	return regStatusSingle(st, addr, gp)
 }

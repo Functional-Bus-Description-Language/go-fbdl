@@ -17,22 +17,19 @@ func regStatic(st *fn.Static, addr int64, gp *gap.Pool) int64 {
 }
 
 func regStaticSingle(st *fn.Static, addr int64, gp *gap.Pool) int64 {
-	/*
-		var acs types.Access
-		if g, ok := gp.Single(st.Width, false); ok {
-			acs = types.MakeSingleSingle(g.EndAddr, g.StartBit, st.Width)
-		} else {
-	*/
-
 	acs := types.MakeSingleAccess(addr, 0, st.Width)
 	addr += acs.RegCount
 
 	if acs.EndBit < busWidth-1 {
+		gapType := gap.ReadWrite
+		if st.ReadValue != "" {
+			gapType = gap.WriteOnly
+		}
 		gp.Add(gap.Single{
-			Addr:      acs.EndAddr,
-			StartBit:  acs.EndBit + 1,
-			EndBit:    busWidth - 1,
-			WriteSafe: true,
+			Addr:     acs.EndAddr,
+			StartBit: acs.EndBit + 1,
+			EndBit:   busWidth - 1,
+			Type:     gapType,
 		})
 	}
 
