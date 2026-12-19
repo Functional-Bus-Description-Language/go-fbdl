@@ -28,6 +28,9 @@
 // in one register. An [Array] covers the same bits in consecutive registers.
 // An exact fit leaves no gap.
 //
+// Status arrays never use ArrayNRegs. That access type is intended only
+// for proc and stream functionalities.
+//
 //   - SingleOneReg can use a Single wide enough for the status. Any unused
 //     bits above the status form a Single.
 //   - SingleNRegs needs consecutive registers. It can start in a Single at

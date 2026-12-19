@@ -187,8 +187,9 @@ func MakeArrayOneInRegAccess(itemCount, addr, startBit, width int64) Access {
 	}
 }
 
-// ArrayNRegs describes an access to an array of functionalities
-// with single functionality placed continuously within registers.
+// ArrayNRegs packs array items continuously across consecutive registers.
+// An item can span a register boundary. This access type is intended only
+// for parameters and returns of proc and stream functionalities.
 //
 //	Example:
 //
