@@ -53,14 +53,6 @@ func insGroup(typeChain []parser.Functionality) (*fn.Group, error) {
 		}
 	}
 
-	err = checkGroup(grp)
-	if err != nil {
-		return &grp, token.Error{
-			Msg:  fmt.Sprintf("%v", err),
-			Toks: []token.Token{typeChain[len(typeChain)-1].Tok()},
-		}
-	}
-
 	return &grp, nil
 }
 
@@ -164,29 +156,4 @@ func addGroupInnerElement(grp *fn.Group, f fn.Functionality) error {
 	}
 
 	return err
-}
-
-func checkGroup(grp fn.Group) error {
-	if len(grp.Irqs) > 0 {
-		return checkIrqGroup(grp)
-	}
-	return nil
-}
-
-func checkIrqGroup(grp fn.Group) error {
-	// Make sure all irqs within the group have the same out-trigger.
-	irq0 := grp.Irqs[0]
-	for _, irq := range grp.Irqs[1:] {
-		if irq0.OutTrigger != irq.OutTrigger {
-			return fmt.Errorf(
-				"mismatched output trigger within irq group '%s'\n"+
-					"all irqs within irq group must have the same 'out-trigger' property value\n"+
-					"irq '%s' 'out-trigger' = %q\n"+
-					"irq '%s' 'out-trigger' = %q",
-				grp.Name, irq0.Name, irq0.OutTrigger, irq.Name, irq.OutTrigger,
-			)
-		}
-	}
-
-	return nil
 }

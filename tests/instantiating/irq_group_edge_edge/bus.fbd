@@ -1,0 +1,4 @@
+main bus
+  g group
+    i1 irq; in-trigger = "Edge"; out-trigger = "Edge"
+    i2 irq; in-trigger = "Edge"; out-trigger = "Edge"

@@ -1,0 +1,5 @@
+error: irq 'i1' with 'out-trigger' = "Edge" cannot be added to group 'g', edge irqs in a group can lead to bogus behavior
+bus.fbd +3:5
+   |
+ 3 |     i1 irq; in-trigger = "Edge"; out-trigger = "Edge"
+   |     ^^

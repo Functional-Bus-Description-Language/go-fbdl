@@ -1,0 +1,3 @@
+main bus
+  g group
+    i irq; out-trigger = "Edge"

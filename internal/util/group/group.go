@@ -75,6 +75,13 @@ func AddIrq(grp *fn.Group, i *fn.Irq) error {
 			i.Name, grp.Name,
 		)
 	}
+	if i.OutTrigger == "Edge" {
+		return fmt.Errorf(
+			"irq '%s' with 'out-trigger' = %q cannot be added to group '%s', "+
+				"edge irqs in a group can lead to bogus behavior",
+			i.Name, i.OutTrigger, grp.Name,
+		)
+	}
 
 	if len(grp.Configs) > 0 {
 		return cantAddErrMsg(grp, i, grp.Configs[0])
