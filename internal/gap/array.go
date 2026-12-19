@@ -8,5 +8,5 @@ type Array struct {
 	WriteSafe bool
 }
 
-func (a Array) isGap()       {}
-func (a Array) Width() int64 { return a.EndBit - a.StartBit + 1 }
+func (array Array) isGap()       {}
+func (array Array) Width() int64 { return array.EndBit - array.StartBit + 1 }

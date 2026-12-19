@@ -7,5 +7,5 @@ type Single struct {
 	WriteSafe bool
 }
 
-func (s Single) isGap()       {}
-func (s Single) Width() int64 { return s.EndBit - s.StartBit + 1 }
+func (single Single) isGap()       {}
+func (single Single) Width() int64 { return single.EndBit - single.StartBit + 1 }
