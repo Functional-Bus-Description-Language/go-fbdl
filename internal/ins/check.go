@@ -117,7 +117,7 @@ func checkProp(prop parser.Prop) error {
 				Toks: []token.Token{prop.NameTok},
 			}
 		}
-	case "masters":
+	case "masters", "width":
 		v, ok := pv.(types.Int)
 		if !ok {
 			return token.Error{
@@ -228,7 +228,7 @@ func checkProp(prop parser.Prop) error {
 				Toks: []token.Token{prop.NameTok},
 			}
 		}
-	case "read-latency", "size", "width":
+	case "read-latency", "size":
 		v, ok := pv.(types.Int)
 		if !ok {
 			return token.Error{

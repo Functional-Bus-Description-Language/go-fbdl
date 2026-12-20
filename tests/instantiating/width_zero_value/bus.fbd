@@ -1,0 +1,3 @@
+main bus
+  s [2]status
+    width = 0

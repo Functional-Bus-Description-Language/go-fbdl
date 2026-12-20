@@ -1,0 +1,5 @@
+error: 'width' property must be positive, current value 0
+bus.fbd +3:5
+   |
+ 3 |     width = 0
+   |     ^^^^^
