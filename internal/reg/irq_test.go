@@ -32,10 +32,10 @@ func TestOutEdgeIRQ(t *testing.T) {
 	if edge.EnableAccess != (types.Access{}) {
 		t.Errorf("unexpected enable access: %+v", edge.EnableAccess)
 	}
-	if want := types.MakeSingleAccess(2, 0, 1); enabled.EnableAccess != want {
+	if want := types.MakeSingleAccess(4, 0, 1); enabled.EnableAccess != want {
 		t.Errorf("enable access = %+v, want %+v", enabled.EnableAccess, want)
 	}
-	if want := types.MakeArrayNRegsAccess(33, 3, 0, 1); array.EnableAccess != want {
+	if want := types.MakeArrayNRegsAccess(33, 2, 0, 1); array.EnableAccess != want {
 		t.Errorf("array enable access = %+v, want %+v", array.EnableAccess, want)
 	}
 	if want := types.MakeSingleAccess(1, 31, 1); level.Access != want {

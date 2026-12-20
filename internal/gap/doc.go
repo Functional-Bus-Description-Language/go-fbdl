@@ -7,6 +7,53 @@
 // Moreover, it describes what type of gaps can be used during functionality registerification.
 // The text is organized by functionality and access types.
 //
+// # Config
+//
+// A config is readable and writable, so it can use only a ReadWrite gap.
+// Both operations must be safe for the other functionalities in the
+// register. For example, reading a config must not acknowledge a procedure
+// return, and writing it must not trigger a procedure call.
+//
+// If read-value is unset, unused bits in a register occupied by a config
+// form a ReadOnly gap. This also applies when the config uses only part
+// of a ReadWrite gap. For example, a 20-bit config in a 32-bit register leaves
+// 12 bits for a status. Placing a second independent config there would require
+// a read-modify-write operation to preserve one config when writing the other.
+// Configs may share a register only if they belong to the same group.
+// Setting atomic to false does not remove that requirement.
+//
+// If read-value is set, the first read returns the stored config value.
+// Subsequent reads return read-value. Reading the register leaves the
+// stored config value unchanged. A config with read-value set may share
+// a register with another functionality only if both belong to the same
+// group.
+//
+// Reading another field in the same register could consume the config's
+// first read. An independent write could overwrite the config. The allocator
+// must therefore keep any unused bits out of the block's gap pool.
+//
+// The following rules apply when read-value is unset. An exact fit leaves
+// no gap.
+//
+//   - SingleOneReg can use a [Single] wide enough for the config. Any
+//     unused high bits form a Single.
+//   - SingleNRegs can start in a Single at the high end of the last
+//     allocated register if doing so does not increase the number of
+//     registers the config spans. Unused high bits in the final register
+//     form a Single.
+//   - ArrayOneReg can use a Single wide enough for all items together.
+//     Any unused high bits form a Single.
+//   - ArrayOneInReg can use an [Array] with room for one item per register.
+//     Unused bits above the items form a ReadOnly Array. Registers outside
+//     the config retain the original gap width and type.
+//   - ArrayNInReg packs whole items from bit zero of each new register.
+//     Any unused high bits form an Array.
+//   - ArrayNInRegMInEndReg leaves a wider Single in the final register.
+//     Any unused high bits in the preceding registers form an Array, or
+//     a Single if there is only one preceding register.
+//   - ArrayOneInNRegs starts each item in a new register. Unused high bits
+//     in the last register of each item form separate Singles.
+//
 // # Status
 //
 // A status is read-only. It can use a ReadOnly or ReadWrite gap, but never a

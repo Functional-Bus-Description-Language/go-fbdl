@@ -70,180 +70,106 @@ func Registerify(bus *fn.Block, addTimestamp bool) {
 }
 
 func regFunctionalities(blk *fn.Block, addr int64) int64 {
-	gp := gap.Pool{}
-
-	addr = regProcs(blk, addr)
-	addr = regStreams(blk, addr)
-	//addr = regGroups(blk, addr)
-
-	addr = regConfigs(blk, addr, &gp)
-	addr = regMasks(blk, addr)
-	addr = regStatics(blk, addr, &gp)
-	addr = regStatuses(blk, addr, &gp)
-
-	// Registerify irqs as the last ones.
-	// Single irqs have a width of 1, so they can easily fit gaps.
-	addr = regIrqs(blk, addr, &gp)
-
-	return addr
-}
-
-/*
-func regGroups(blk *fn.Block, insBlk *ins.Element, addr int64) int64 {
-	var grp fn.Group
-	for _, g := range insBlk.Grps {
-		if g.IsStatus() && g.IsArray() {
-			grp, addr = regGroupStatusArray(blk, g, addr)
-		} else {
-			panic("unimplemented")
-		}
-
-		blkAddGroup(blk, grp)
-		for _, st := range grp.Statuses() {
-			blkAddStatus(blk, st)
-		}
+	for _, proc := range blk.Procs {
+		addr = regProc(proc, addr)
 	}
-
-	return addr
-}
-*/
-
-func regProcs(blk *fn.Block, addr int64) int64 {
-	for _, fun := range blk.Procs {
-		addr = regProc(fun, addr)
-	}
-
-	return addr
-}
-
-func regStreams(blk *fn.Block, addr int64) int64 {
 	for _, stream := range blk.Streams {
 		addr = regStream(stream, addr)
 	}
 
-	return addr
-}
-
-func regMasks(blk *fn.Block, addr int64) int64 {
-	for _, mask := range blk.Masks {
-		addr = regMask(mask, addr)
+	// Data arrays precede data singles. Keep one gap pool for the whole block.
+	var gp gap.Pool
+	for _, arrays := range []bool{true, false} {
+		addr = regStatics(blk, addr, &gp, arrays)
+		addr = regConfigs(blk, addr, &gp, arrays)
+		addr = regMasks(blk, addr, arrays)
+		addr = regStatuses(blk, addr, &gp, arrays)
 	}
 
-	return addr
-}
-
-func regStatics(blk *fn.Block, addr int64, gp *gap.Pool) int64 {
-	statics := []*fn.Static{}
-	statics = append(statics, blk.Statics...)
-
-	sortFunc := func(sts []*fn.Static) func(int, int) bool {
-		return func(i, j int) bool {
-			if sts[i].IsArray && !sts[j].IsArray {
-				return true
-			} else if !sts[i].IsArray && sts[j].IsArray {
-				return false
+	for _, arrays := range []bool{true, false} {
+		for _, irq := range blk.Irqs {
+			if irq.IsArray == arrays {
+				addr = regIrq(irq, addr, &gp)
 			}
-
-			if sts[i].Width > sts[j].Width {
-				return true
-			}
-			return false
 		}
 	}
+	return addr
+}
 
-	sort.SliceStable(statics, sortFunc(statics))
-
+func regStatics(blk *fn.Block, addr int64, gp *gap.Pool, arrays bool) int64 {
+	var statics []*fn.Static
+	for _, st := range blk.Statics {
+		if st.IsArray == arrays {
+			statics = append(statics, st)
+		}
+	}
+	sort.SliceStable(statics, func(i, j int) bool {
+		return statics[i].Width > statics[j].Width
+	})
 	for _, st := range statics {
 		addr = regStatic(st, addr, gp)
 	}
-
 	return addr
 }
 
-func regStatuses(blk *fn.Block, addr int64, gp *gap.Pool) int64 {
-	atomicSts := []*fn.Status{}
-	nonAtomicSts := []*fn.Status{}
-
-	for _, st := range blk.Statuses {
-		if st.Atomic {
-			atomicSts = append(atomicSts, st)
-		} else {
-			nonAtomicSts = append(nonAtomicSts, st)
-		}
-	}
-
-	sortFunc := func(sts []*fn.Status) func(int, int) bool {
-		return func(i, j int) bool {
-			if sts[i].IsArray && !sts[j].IsArray {
-				return true
-			} else if !sts[i].IsArray && sts[j].IsArray {
-				return false
-			}
-
-			if sts[i].Width > sts[j].Width {
-				return true
-			}
-			return false
-		}
-	}
-
-	sort.SliceStable(atomicSts, sortFunc(atomicSts))
-	sort.SliceStable(nonAtomicSts, sortFunc(nonAtomicSts))
-
-	for _, st := range atomicSts {
-		addr = regAtomicStatus(st, addr, gp)
-	}
-	for _, st := range nonAtomicSts {
-		addr = regNonAtomicStatus(st, addr, gp)
-	}
-
-	return addr
-}
-
-func regIrqs(blk *fn.Block, addr int64, gp *gap.Pool) int64 {
-	for _, irq := range blk.Irqs {
-		addr = regIrq(irq, addr, gp)
-	}
-	return addr
-}
-
-func regConfigs(blk *fn.Block, addr int64, gp *gap.Pool) int64 {
-	atomicCfgs := []*fn.Config{}
-	nonAtomicCfgs := []*fn.Config{}
-
+func regConfigs(blk *fn.Block, addr int64, gp *gap.Pool, arrays bool) int64 {
+	var configs []*fn.Config
 	for _, cfg := range blk.Configs {
-		if cfg.Atomic {
-			atomicCfgs = append(atomicCfgs, cfg)
+		if cfg.IsArray == arrays {
+			configs = append(configs, cfg)
+		}
+	}
+	sort.SliceStable(configs, func(i, j int) bool {
+		if configs[i].Atomic != configs[j].Atomic {
+			return configs[i].Atomic
+		}
+		return configs[i].Width > configs[j].Width
+	})
+	for _, cfg := range configs {
+		addr = regConfig(cfg, addr, gp)
+	}
+	return addr
+}
+
+func regMasks(blk *fn.Block, addr int64, arrays bool) int64 {
+	var masks []*fn.Mask
+	for _, mask := range blk.Masks {
+		if mask.IsArray == arrays {
+			masks = append(masks, mask)
+		}
+	}
+	sort.SliceStable(masks, func(i, j int) bool {
+		if masks[i].Atomic != masks[j].Atomic {
+			return masks[i].Atomic
+		}
+		return masks[i].Width > masks[j].Width
+	})
+	for _, mask := range masks {
+		addr = regMask(mask, addr)
+	}
+	return addr
+}
+
+func regStatuses(blk *fn.Block, addr int64, gp *gap.Pool, arrays bool) int64 {
+	var statuses []*fn.Status
+	for _, st := range blk.Statuses {
+		if st.IsArray == arrays {
+			statuses = append(statuses, st)
+		}
+	}
+	sort.SliceStable(statuses, func(i, j int) bool {
+		if statuses[i].Atomic != statuses[j].Atomic {
+			return statuses[i].Atomic
+		}
+		return statuses[i].Width > statuses[j].Width
+	})
+	for _, st := range statuses {
+		if st.Atomic {
+			addr = regAtomicStatus(st, addr, gp)
 		} else {
-			nonAtomicCfgs = append(nonAtomicCfgs, cfg)
+			addr = regNonAtomicStatus(st, addr, gp)
 		}
 	}
-
-	sortFunc := func(cfgs []*fn.Config) func(int, int) bool {
-		return func(i, j int) bool {
-			if cfgs[i].IsArray && !cfgs[j].IsArray {
-				return true
-			} else if !cfgs[i].IsArray && cfgs[j].IsArray {
-				return false
-			}
-
-			if cfgs[i].Width > cfgs[j].Width {
-				return true
-			}
-			return false
-		}
-	}
-
-	sort.SliceStable(atomicCfgs, sortFunc(atomicCfgs))
-	sort.SliceStable(nonAtomicCfgs, sortFunc(nonAtomicCfgs))
-
-	for _, cfg := range atomicCfgs {
-		addr = regAtomicConfig(cfg, addr, gp)
-	}
-	for _, cfg := range nonAtomicCfgs {
-		addr = regNonAtomicConfig(cfg, addr, gp)
-	}
-
 	return addr
 }
 

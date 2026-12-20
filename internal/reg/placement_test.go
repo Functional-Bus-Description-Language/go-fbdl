@@ -1,0 +1,128 @@
+package reg
+
+import (
+	"testing"
+
+	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/fn"
+	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/types"
+
+	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/gap"
+)
+
+func TestRegisterificationOrder(t *testing.T) {
+	array := fn.Func{IsArray: true, Count: 2}
+	bus := fn.Block{
+		Width:   32,
+		Procs:   []*fn.Proc{{}},
+		Streams: []*fn.Stream{{}},
+		Statics: []*fn.Static{{Width: 32}, {Func: array, Width: 32}},
+		Configs: []*fn.Config{{Width: 32, Atomic: true}, {Func: array, Width: 16}},
+		Masks: []*fn.Mask{
+			{Width: 32},
+			{Width: 8, Atomic: true},
+			{Width: 16, Atomic: true},
+			{Width: 16, Atomic: true},
+		},
+		Statuses: []*fn.Status{{Width: 32, Atomic: true}, {Func: array, Width: 16}},
+		Irqs: []*fn.Irq{
+			{OutTrigger: "Edge", AddEnable: true},
+			{Func: array, OutTrigger: "Edge", AddEnable: true},
+		},
+	}
+
+	Registerify(&bus, false)
+
+	// Look up each field by declaration index. Placement must not reorder
+	// the original slices. All fields here require fresh registers.
+	if bus.Procs[0].CallAddr == nil || *bus.Procs[0].CallAddr != 1 {
+		t.Fatal("expected procedure call at address 1")
+	}
+	tests := []struct {
+		name      string
+		got, want int64
+	}{
+		{"stream", bus.Streams[0].StbAddr, 2},
+		{"static array", bus.Statics[1].Access.StartAddr, 3},
+		{"config array", bus.Configs[1].Access.StartAddr, 5},
+		{"status array", bus.Statuses[1].Access.StartAddr, 6},
+		{"static single", bus.Statics[0].Access.StartAddr, 7},
+		{"config single", bus.Configs[0].Access.StartAddr, 8},
+		{"first wide atomic mask", bus.Masks[2].Access.StartAddr, 9},
+		{"second wide atomic mask", bus.Masks[3].Access.StartAddr, 10},
+		{"narrow atomic mask", bus.Masks[1].Access.StartAddr, 11},
+		{"non-atomic mask", bus.Masks[0].Access.StartAddr, 12},
+		{"status single", bus.Statuses[0].Access.StartAddr, 13},
+		{"IRQ array", bus.Irqs[1].EnableAccess.StartAddr, 14},
+		{"IRQ single", bus.Irqs[0].EnableAccess.StartAddr, 15},
+	}
+	for _, test := range tests {
+		if test.got != test.want {
+			t.Errorf("%s address = %d, want %d", test.name, test.got, test.want)
+		}
+	}
+}
+
+func TestArrayGaps(t *testing.T) {
+	busWidth = 32
+	types.Init(busWidth)
+
+	type span struct {
+		first, last, startBit int64
+	}
+	tests := []struct {
+		name string
+		want types.Access
+		gaps []span
+	}{
+		{"one register", types.MakeArrayOneRegAccess(3, 1, 0, 7), []span{{1, 1, 21}}},
+		{"one per register", types.MakeArrayOneInRegAccess(3, 1, 0, 25), []span{{1, 3, 25}}},
+		{"packed", types.MakeArrayNInRegAccess(6, 1, 15), []span{{1, 3, 30}}},
+		{"packed with partial end", types.MakeArrayNInRegMInEndRegAccess(5, 1, 15), []span{{1, 2, 30}, {3, 3, 15}}},
+		{"two unequal gaps", types.MakeArrayNInRegMInEndRegAccess(3, 1, 15), []span{{1, 1, 30}, {2, 2, 15}}},
+		{"only final gap", types.MakeArrayNInRegMInEndRegAccess(5, 1, 8), []span{{2, 2, 8}}},
+		{"wide items", types.MakeArrayOneInNRegsAccess(3, 1, 40), []span{{2, 2, 8}, {4, 4, 8}, {6, 6, 8}}},
+		{"exact fit", types.MakeArrayNInRegAccess(8, 1, 8), nil},
+		{"wide exact fit", types.MakeArrayOneInNRegsAccess(2, 1, 64), nil},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			checkGaps := func(pool *gap.Pool, gapType gap.Type) {
+				t.Helper()
+				for _, g := range test.gaps {
+					if g.first == g.last {
+						want := gap.Single{Addr: g.first, StartBit: g.startBit, EndBit: 31, Type: gapType}
+						if got, ok := pool.GetSingle(1, gapType); !ok || got != want {
+							t.Errorf("single gap = %+v, want %+v", got, want)
+						}
+					} else {
+						want := gap.Array{StartAddr: g.first, EndAddr: g.last, StartBit: g.startBit, EndBit: 31, Type: gapType}
+						if got, ok := pool.GetArray(g.last-g.first+1, 1, gapType); !ok || got != want {
+							t.Errorf("array gap = %+v, want %+v", got, want)
+						}
+					}
+				}
+				if g, ok := pool.GetSingle(1, gap.ReadOnly); ok {
+					t.Errorf("unexpected gap %+v", g)
+				}
+			}
+
+			array := fn.Func{IsArray: true, Count: test.want.ItemCount}
+			var statusPool gap.Pool
+			st := &fn.Status{Func: array, Width: test.want.ItemWidth}
+			next := regStatusArray(st, 1, &statusPool)
+			if st.Access != test.want || next != test.want.EndAddr+1 {
+				t.Fatalf("status access = %+v, next = %d, want %+v, next = %d", st.Access, next, test.want, test.want.EndAddr+1)
+			}
+			checkGaps(&statusPool, gap.ReadWrite)
+
+			var configPool gap.Pool
+			cfg := &fn.Config{Func: array, Width: test.want.ItemWidth}
+			next = regConfig(cfg, 1, &configPool)
+			if cfg.Access != test.want || next != test.want.EndAddr+1 {
+				t.Fatalf("config access = %+v, next = %d, want %+v, next = %d", cfg.Access, next, test.want, test.want.EndAddr+1)
+			}
+			checkGaps(&configPool, gap.ReadOnly)
+		})
+	}
+}

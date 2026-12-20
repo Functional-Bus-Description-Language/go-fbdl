@@ -29,7 +29,7 @@ func TestStatusGaps(t *testing.T) {
 		t.Errorf("status with read-value = %+v, want %+v", once.Access, want)
 	}
 	// Both eight-bit gaps are WriteOnly, so the regular status uses the config gap.
-	if want := types.MakeSingleAccess(1, 8, 8); regular.Access != want {
+	if want := types.MakeSingleAccess(2, 8, 8); regular.Access != want {
 		t.Errorf("regular status = %+v, want %+v", regular.Access, want)
 	}
 	// The remaining config gap is still ReadOnly, so the IRQ needs a new register.
@@ -77,57 +77,6 @@ func TestStatusSingleNRegsGaps(t *testing.T) {
 				want := gap.Single{Addr: next - 1, StartBit: test.want.EndBit + 1, EndBit: 31, Type: gap.ReadWrite}
 				if got, ok := pool.GetSingle(1, gap.ReadWrite); !ok || got != want {
 					t.Errorf("new gap = %+v, want %+v", got, want)
-				}
-			}
-			if g, ok := pool.GetSingle(1, gap.ReadOnly); ok {
-				t.Errorf("unexpected gap %+v", g)
-			}
-		})
-	}
-}
-
-func TestStatusArrayGaps(t *testing.T) {
-	busWidth = 32
-	types.Init(busWidth)
-
-	type span struct {
-		first, last, startBit int64
-	}
-	tests := []struct {
-		name string
-		want types.Access
-		gaps []span
-	}{
-		{"one register", types.MakeArrayOneRegAccess(3, 1, 0, 7), []span{{1, 1, 21}}},
-		{"one per register", types.MakeArrayOneInRegAccess(3, 1, 0, 25), []span{{1, 3, 25}}},
-		{"packed", types.MakeArrayNInRegAccess(6, 1, 15), []span{{1, 3, 30}}},
-		{"packed with partial end", types.MakeArrayNInRegMInEndRegAccess(5, 1, 15), []span{{1, 2, 30}, {3, 3, 15}}},
-		{"two unequal gaps", types.MakeArrayNInRegMInEndRegAccess(3, 1, 15), []span{{1, 1, 30}, {2, 2, 15}}},
-		{"only final gap", types.MakeArrayNInRegMInEndRegAccess(5, 1, 8), []span{{2, 2, 8}}},
-		{"wide items", types.MakeArrayOneInNRegsAccess(3, 1, 40), []span{{2, 2, 8}, {4, 4, 8}, {6, 6, 8}}},
-		{"exact fit", types.MakeArrayNInRegAccess(8, 1, 8), nil},
-		{"wide exact fit", types.MakeArrayOneInNRegsAccess(2, 1, 64), nil},
-	}
-
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			var pool gap.Pool
-			st := &fn.Status{Func: fn.Func{IsArray: true, Count: test.want.ItemCount}, Width: test.want.ItemWidth}
-			next := regStatusArray(st, 1, &pool)
-			if st.Access != test.want || next != test.want.EndAddr+1 {
-				t.Fatalf("access = %+v, next = %d, want %+v, next = %d", st.Access, next, test.want, test.want.EndAddr+1)
-			}
-			for _, g := range test.gaps {
-				if g.first == g.last {
-					want := gap.Single{Addr: g.first, StartBit: g.startBit, EndBit: 31, Type: gap.ReadWrite}
-					if got, ok := pool.GetSingle(1, gap.ReadWrite); !ok || got != want {
-						t.Errorf("single gap = %+v, want %+v", got, want)
-					}
-				} else {
-					want := gap.Array{StartAddr: g.first, EndAddr: g.last, StartBit: g.startBit, EndBit: 31, Type: gap.ReadWrite}
-					if got, ok := pool.GetArray(g.last-g.first+1, 1, gap.ReadWrite); !ok || got != want {
-						t.Errorf("array gap = %+v, want %+v", got, want)
-					}
 				}
 			}
 			if g, ok := pool.GetSingle(1, gap.ReadOnly); ok {
