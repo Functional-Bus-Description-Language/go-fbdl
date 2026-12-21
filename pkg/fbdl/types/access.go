@@ -37,6 +37,79 @@ func (acs Access) AddrRange() SingleRange {
 	return SingleRange{Start: acs.StartAddr, End: acs.EndAddr}
 }
 
+// SharesReg reports whether the accesses occupy a common register,
+// even if they use disjoint bits. It is used mainly for testing.
+func (acs Access) SharesReg(other Access) bool {
+	return acs.RegCount > 0 && other.RegCount > 0 &&
+		acs.ItemWidth > 0 && other.ItemWidth > 0 &&
+		acs.AddrRange().Overlaps(other.AddrRange())
+}
+
+// Overlaps reports whether the accesses occupy a common bit in any register.
+// It is used mainly for testing.
+func (acs Access) Overlaps(other Access) bool {
+	_, _, ok := acs.FirstOverlap(other)
+	return ok
+}
+
+// FirstOverlap returns the first register and inclusive bit range occupied
+// by both accesses, or ok == false if they have no bits in common.
+func (acs Access) FirstOverlap(other Access) (addr int64, bits SingleRange, ok bool) {
+	if !acs.SharesReg(other) {
+		return 0, SingleRange{}, false
+	}
+
+	first := max(acs.StartAddr, other.StartAddr)
+	last := min(acs.EndAddr, other.EndAddr)
+
+	// Check both endpoints and at most two interior registers. Interior
+	// bit ranges are constant except for ArrayOneInNRegs, which fills at
+	// least one of every two consecutive registers.
+	for addr = first; ; {
+		a, b := acs.bitsAt(addr), other.bitsAt(addr)
+		bits = SingleRange{Start: max(a.Start, b.Start), End: min(a.End, b.End)}
+		if bits.Start <= bits.End {
+			return addr, bits, true
+		}
+		if addr == last {
+			return 0, SingleRange{}, false
+		}
+		if addr-first < 2 {
+			addr++
+		} else {
+			addr = last
+		}
+	}
+}
+
+// bitsAt returns the inclusive range of bits occupied by the access in
+// register addr, excluding padding. The caller must ensure that addr is
+// between StartAddr and EndAddr, inclusive.
+func (acs Access) bitsAt(addr int64) SingleRange {
+	switch acs.Type {
+	case "ArrayOneInReg", "ArrayNInReg":
+		return SingleRange{Start: acs.StartBit, End: acs.EndBit}
+	case "ArrayNInRegMInEndReg":
+		if addr != acs.EndAddr {
+			return SingleRange{End: acs.StartRegWidth - 1}
+		}
+	case "ArrayOneInNRegs":
+		regsPerItem := acs.RegCount / acs.ItemCount
+		if (addr-acs.StartAddr)%regsPerItem == regsPerItem-1 {
+			return SingleRange{End: acs.EndBit}
+		}
+	}
+
+	bits := SingleRange{End: acs.RegWidth - 1}
+	if addr == acs.StartAddr {
+		bits.Start = acs.StartBit
+	}
+	if addr == acs.EndAddr {
+		bits.End = acs.EndBit
+	}
+	return bits
+}
+
 // SingleOneReg describes an access to a single functionality placed within single register.
 //
 //	Example:

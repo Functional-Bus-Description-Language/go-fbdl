@@ -8,132 +8,176 @@ import (
 	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/types"
 )
 
-func TestConfigStatusOverlap(t *testing.T) {
+func TestBlockAccesses(t *testing.T) {
 	types.Init(32)
 
-	tests := []struct {
-		name         string
-		configAccess types.Access
-		statusAccess types.Access
-		want         string
-	}{
-		{
-			name:         "shared bit in the same register",
-			configAccess: types.MakeSingleOneRegAccess(3, 0, 4),
-			statusAccess: types.MakeSingleOneRegAccess(3, 3, 4),
-			want:         "accesses of 'main.cfg' and 'main.status' overlap at register 3, bits 3:3",
-		},
-		{
-			name:         "shared bits in the same register",
-			configAccess: types.MakeSingleOneRegAccess(3, 2, 8),
-			statusAccess: types.MakeSingleOneRegAccess(3, 6, 8),
-			want:         "accesses of 'main.cfg' and 'main.status' overlap at register 3, bits 6:9",
-		},
-		{
-			name:         "shared bit in the last register of a multi-register access",
-			configAccess: types.MakeSingleNRegsAccess(3, 30, 4),
-			statusAccess: types.MakeSingleOneRegAccess(4, 1, 4),
-			want:         "accesses of 'main.cfg' and 'main.status' overlap at register 4, bits 1:1",
-		},
-		{
-			name:         "shared bits with an array packed into one register",
-			configAccess: types.MakeArrayOneRegAccess(3, 3, 0, 5),
-			statusAccess: types.MakeSingleOneRegAccess(3, 12, 5),
-			want:         "accesses of 'main.cfg' and 'main.status' overlap at register 3, bits 12:14",
-		},
-		{
-			name:         "shared bit in the middle register of a packed array",
-			configAccess: types.MakeArrayNInRegAccess(6, 3, 15),
-			statusAccess: types.MakeSingleOneRegAccess(4, 29, 2),
-			want:         "accesses of 'main.cfg' and 'main.status' overlap at register 4, bits 29:29",
-		},
-		{
-			name:         "shared bits in the partially filled last register of a packed array",
-			configAccess: types.MakeArrayNInRegMInEndRegAccess(5, 3, 15),
-			statusAccess: types.MakeSingleOneRegAccess(5, 13, 4),
-			want:         "accesses of 'main.cfg' and 'main.status' overlap at register 5, bits 13:14",
-		},
-		{
-			name:         "wide array occupies the next register after padding",
-			configAccess: types.MakeArrayOneInRegAccess(3, 4, 1, 1),
-			statusAccess: types.MakeArrayOneInNRegsAccess(3, 3, 33),
-			want:         "accesses of 'main.status' and 'main.cfg' overlap at register 5, bits 1:1",
-		},
+	type field struct {
+		kind    string
+		control bool
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			block := fn.Block{
-				Func:      fn.Func{Name: "main"},
-				AddrSpace: types.SingleRange{Start: 0, End: max(tt.configAccess.EndAddr, tt.statusAccess.EndAddr)},
-				Configs: []*fn.Config{{
-					Func:   fn.Func{Name: "cfg"},
-					Access: tt.configAccess,
-				}},
-				Statuses: []*fn.Status{{
-					Func:   fn.Func{Name: "status"},
-					Access: tt.statusAccess,
-				}},
-			}
+	// Keep the order used by blockAccesses so the names in errors are predictable.
+	fields := []field{
+		{kind: "config"},
+		{kind: "irq"},
+		{kind: "irq enable"},
+		{kind: "irq clear", control: true},
+		{kind: "mask"},
+		{kind: "proc param"},
+		{kind: "proc return"},
+		{kind: "proc call", control: true},
+		{kind: "proc exit", control: true},
+		{kind: "static"},
+		{kind: "status"},
+		{kind: "stream param"},
+		{kind: "stream return"},
+		{kind: "stream strobe", control: true},
+		{kind: "group config"},
+		{kind: "group irq"},
+		{kind: "group irq enable"},
+		{kind: "group irq clear", control: true},
+		{kind: "group mask"},
+		{kind: "group static"},
+		{kind: "group status"},
+		{kind: "group param"},
+		{kind: "group return"},
+	}
+
+	type placement struct {
+		name   string
+		access types.Access
+	}
+
+	first := types.MakeSingleOneRegAccess(3, 2, 8)                                 // bits 2 through 9
+	overlap := placement{"overlap", types.MakeSingleOneRegAccess(3, 6, 8)}         // bits 6 through 13
+	adjacent := placement{"adjacent bits", types.MakeSingleOneRegAccess(3, 10, 8)} // bits 10 through 17
+	separate := placement{"separate registers", types.MakeSingleOneRegAccess(4, 2, 8)}
+
+	check := func(a, b field, second placement, wantLocation string) {
+		t.Run(second.name+"/"+a.kind+"/"+b.kind, func(t *testing.T) {
+			block := fn.Block{Func: fn.Func{Name: "main"}}
+			left := addOverlapField(&block, a.kind, "a", first)
+			right := addOverlapField(&block, b.kind, "b", second.access)
 
 			err := Bus(&block)
-			if err == nil || err.Error() != tt.want {
-				t.Errorf("Bus() = %v, want %q", err, tt.want)
+			if wantLocation == "" {
+				if err != nil {
+					t.Errorf("Bus() = %v, want nil", err)
+				}
+				return
+			}
+
+			want := fmt.Sprintf("accesses of 'main.%s' and 'main.%s' overlap at %s", left, right, wantLocation)
+			if err == nil || err.Error() != want {
+				t.Errorf("Bus() = %v, want %q", err, want)
 			}
 		})
 	}
-}
 
-func TestConfigMaskOverlap(t *testing.T) {
-	types.Init(32)
+	for i, a := range fields {
+		for _, b := range fields[i:] {
+			check(a, b, separate, "")
 
-	// Each config ends in register 6, occupying bits 0 through EndBit there.
-	configs := []types.Access{
-		types.MakeSingleOneRegAccess(6, 0, 8),
-		types.MakeSingleNRegsAccess(5, 0, 44),
-		types.MakeArrayOneRegAccess(3, 6, 0, 5),
-		types.MakeArrayOneInRegAccess(3, 4, 0, 20),
-		types.MakeArrayNRegsAccess(6, 4, 0, 14),
-		types.MakeArrayNInRegAccess(6, 4, 15),
-		types.MakeArrayNInRegMInEndRegAccess(5, 4, 15),
-		types.MakeArrayOneInNRegsAccess(2, 3, 40),
-	}
-
-	// Each mask starts in register 6 and covers every config's last bit.
-	masks := []types.Access{
-		types.MakeSingleOneRegAccess(6, 7, 25),
-		types.MakeSingleNRegsAccess(6, 5, 40),
-		types.MakeArrayOneRegAccess(4, 6, 3, 7),
-		types.MakeArrayOneInRegAccess(3, 6, 2, 28),
-		types.MakeArrayNRegsAccess(4, 6, 1, 14),
-		types.MakeArrayNInRegAccess(6, 6, 15),
-		types.MakeArrayNInRegMInEndRegAccess(5, 6, 15),
-		types.MakeArrayOneInNRegsAccess(2, 6, 33),
-	}
-
-	for ic, cfg := range configs {
-		for im, mask := range masks {
-			t.Run(cfg.Type+"/"+mask.Type, func(t *testing.T) {
-				block := fn.Block{
-					Func:      fn.Func{Name: "main"},
-					AddrSpace: types.SingleRange{Start: 0, End: mask.EndAddr},
-					Configs: []*fn.Config{{
-						Func:   fn.Func{Name: "cfg"},
-						Access: cfg,
-					}},
-					Masks: []*fn.Mask{{
-						Func:   fn.Func{Name: "mask"},
-						Access: mask,
-					}},
-				}
-
-				want := fmt.Sprintf("accesses of 'main.cfg' and 'main.mask' overlap at register 6, bits %d:%d",
-					mask.StartBit, cfg.EndBit)
-				err := Bus(&block)
-				if err == nil || err.Error() != want {
-					t.Errorf("%d, %d:\ngot: %v\nwant: %q", ic, im, err, want)
-				}
-			})
+			// A standalone control reserves the whole register.
+			switch {
+			case a.control && b.control:
+				check(a, b, overlap, "register 3")
+				check(a, b, adjacent, "register 3")
+			case a.control:
+				check(a, b, overlap, "register 3, bits 6:13")
+				check(a, b, adjacent, "register 3, bits 10:17")
+			case b.control:
+				check(a, b, overlap, "register 3, bits 2:9")
+				check(a, b, adjacent, "register 3, bits 2:9")
+			default:
+				check(a, b, overlap, "register 3, bits 6:9")
+				check(a, b, adjacent, "")
+			}
 		}
 	}
+}
+
+// addOverlapField adds one functionality and returns its expected name in errors.
+func addOverlapField(block *fn.Block, kind, name string, access types.Access) string {
+	f := fn.Func{Name: name}
+	addr := access.StartAddr
+	params := []*fn.Param{{Func: fn.Func{Name: "arg"}, Access: access}}
+	returns := []*fn.Return{{Func: fn.Func{Name: "result"}, Access: access}}
+
+	switch kind {
+	case "config":
+		block.Configs = append(block.Configs, &fn.Config{Func: f, Access: access})
+		return name
+	case "irq":
+		block.Irqs = append(block.Irqs, &fn.Irq{Func: f, Access: access, ClearAddr: &addr})
+		return name
+	case "irq enable":
+		block.Irqs = append(block.Irqs, &fn.Irq{Func: f, EnableAccess: access})
+		return name + ".enable"
+	case "irq clear":
+		block.Irqs = append(block.Irqs, &fn.Irq{Func: f, ClearAddr: &addr})
+		return name + ".clear"
+	case "mask":
+		block.Masks = append(block.Masks, &fn.Mask{Func: f, Access: access})
+		return name
+	case "proc param":
+		block.Procs = append(block.Procs, &fn.Proc{Func: f, Params: params, CallAddr: &addr})
+		return name + ".arg"
+	case "proc return":
+		block.Procs = append(block.Procs, &fn.Proc{Func: f, Returns: returns, ExitAddr: &addr})
+		return name + ".result"
+	case "proc call":
+		block.Procs = append(block.Procs, &fn.Proc{Func: f, CallAddr: &addr, ExitAddr: &addr})
+		return name + ".call"
+	case "proc exit":
+		block.Procs = append(block.Procs, &fn.Proc{Func: f, ExitAddr: &addr})
+		return name + ".exit"
+	case "static":
+		block.Statics = append(block.Statics, &fn.Static{Func: f, Access: access})
+		return name
+	case "status":
+		block.Statuses = append(block.Statuses, &fn.Status{Func: f, Access: access})
+		return name
+	case "stream param":
+		block.Streams = append(block.Streams, &fn.Stream{Func: f, Params: params, StbAddr: addr})
+		return name + ".arg"
+	case "stream return":
+		block.Streams = append(block.Streams, &fn.Stream{Func: f, Returns: returns, StbAddr: addr})
+		return name + ".result"
+	case "stream strobe":
+		block.Streams = append(block.Streams, &fn.Stream{Func: f, StbAddr: addr})
+		return name + ".strobe"
+	}
+
+	group := &fn.Group{Func: f}
+	block.Groups = append(block.Groups, group)
+	member := fn.Func{Name: "field"}
+
+	switch kind {
+	case "group config":
+		group.Configs = []*fn.Config{{Func: member, Access: access}}
+	case "group irq":
+		group.Irqs = []*fn.Irq{{Func: member, Access: access}}
+	case "group irq enable":
+		group.Irqs = []*fn.Irq{{Func: member, EnableAccess: access}}
+		return name + ".field.enable"
+	case "group irq clear":
+		group.Irqs = []*fn.Irq{{Func: member, ClearAddr: &addr}}
+		return name + ".field.clear"
+	case "group mask":
+		group.Masks = []*fn.Mask{{Func: member, Access: access}}
+	case "group static":
+		group.Statics = []*fn.Static{{Func: member, Access: access}}
+	case "group status":
+		group.Statuses = []*fn.Status{{Func: member, Access: access}}
+	case "group param":
+		group.Params = params
+		return name + ".arg"
+	case "group return":
+		group.Returns = returns
+		return name + ".result"
+	default:
+		panic("unknown field kind: " + kind)
+	}
+	return name + ".field"
 }

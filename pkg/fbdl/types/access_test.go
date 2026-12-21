@@ -614,3 +614,183 @@ func TestAccessConstructorPanics(t *testing.T) {
 		})
 	}
 }
+
+func TestAccessSharesReg(t *testing.T) {
+	accesses := func(addr int64) []Access {
+		return []Access{
+			MakeSingleOneRegAccess(addr, 0, 8),
+			MakeSingleNRegsAccess(addr, 8, 60),
+			MakeArrayOneRegAccess(3, addr, 8, 4),
+			MakeArrayOneInRegAccess(3, addr, 8, 4),
+			MakeArrayNRegsAccess(5, addr, 4, 14),
+			MakeArrayNInRegAccess(8, addr, 15),
+			MakeArrayNInRegMInEndRegAccess(5, addr, 15),
+			MakeArrayOneInNRegsAccess(3, addr, 33),
+		}
+	}
+
+	check := func(a, b Access, want bool) {
+		t.Helper()
+		if got := a.SharesReg(b); got != want {
+			t.Errorf("%+v.SharesReg(%+v) = %t, want %t", a, b, got, want)
+		}
+		if got := b.SharesReg(a); got != want {
+			t.Errorf("%+v.SharesReg(%+v) = %t, want %t", b, a, got, want)
+		}
+	}
+
+	for _, a := range accesses(0) {
+		// Starting anywhere in a shares a register, even with disjoint bits.
+		for addr := range a.RegCount {
+			for _, b := range accesses(addr) {
+				check(a, b, true)
+			}
+		}
+		for _, b := range accesses(a.EndAddr + 1) {
+			check(a, b, false)
+		}
+
+		check(a, Access{}, false)
+		check(a, MakeSingleOneRegAccess(0, 0, 0), false)
+	}
+
+	// Each array occupies registers 4 through 6 and leaves bit 31 of
+	// register 6 unused. A single access there still shares the register.
+	for _, array := range []Access{
+		MakeArrayOneInRegAccess(3, 4, 0, 8),
+		MakeArrayNRegsAccess(5, 4, 0, 14),
+		MakeArrayNInRegAccess(6, 4, 15),
+		MakeArrayNInRegMInEndRegAccess(5, 4, 15),
+		MakeArrayOneInNRegsAccess(1, 4, 65),
+	} {
+		check(array, MakeSingleOneRegAccess(6, 31, 1), true)
+		check(array, MakeSingleNRegsAccess(6, 31, 2), true)
+		check(array, MakeSingleOneRegAccess(7, 0, 1), false)
+	}
+}
+
+func TestAccessOverlaps(t *testing.T) {
+	check := func(a, b Access, want bool) {
+		t.Helper()
+		if got := a.Overlaps(b); got != want {
+			t.Errorf("%+v.Overlaps(%+v) = %t, want %t", a, b, got, want)
+		}
+		if got := b.Overlaps(a); got != want {
+			t.Errorf("%+v.Overlaps(%+v) = %t, want %t", b, a, got, want)
+		}
+	}
+
+	// All eight access types below use bit 0 in every occupied register.
+	accesses := func(addr int64) []Access {
+		return []Access{
+			MakeSingleOneRegAccess(addr, 0, 8),
+			MakeSingleNRegsAccess(addr, 0, 72),
+			MakeArrayOneRegAccess(3, addr, 0, 8),
+			MakeArrayOneInRegAccess(3, addr, 0, 8),
+			MakeArrayNRegsAccess(5, addr, 0, 14),
+			MakeArrayNInRegAccess(6, addr, 15),
+			MakeArrayNInRegMInEndRegAccess(5, addr, 15),
+			MakeArrayOneInNRegsAccess(3, addr, 33),
+		}
+	}
+
+	for _, a := range accesses(4) {
+		for addr := a.StartAddr; addr <= a.EndAddr; addr++ {
+			for _, b := range accesses(addr) {
+				check(a, b, true)
+			}
+		}
+		for _, b := range accesses(a.EndAddr + 1) {
+			check(a, b, false)
+		}
+	}
+
+	t.Run("single field occupies bits 4 through 11", func(t *testing.T) {
+		field := MakeSingleOneRegAccess(4, 4, 8)
+		check(field, MakeSingleOneRegAccess(4, 3, 1), false)
+		check(field, MakeSingleOneRegAccess(4, 4, 1), true)
+		check(field, MakeSingleOneRegAccess(4, 11, 1), true)
+		check(field, MakeSingleOneRegAccess(4, 12, 1), false)
+	})
+
+	t.Run("three 4-bit items occupy bits 2 through 13", func(t *testing.T) {
+		array := MakeArrayOneRegAccess(3, 4, 2, 4)
+		check(array, MakeSingleOneRegAccess(4, 13, 1), true)
+		check(array, MakeSingleOneRegAccess(4, 14, 1), false)
+	})
+
+	t.Run("wide field ends at bit 3 of its third register", func(t *testing.T) {
+		field := MakeSingleNRegsAccess(4, 8, 60)
+		check(field, MakeSingleOneRegAccess(6, 3, 1), true)
+		check(field, MakeSingleOneRegAccess(6, 4, 1), false)
+	})
+
+	t.Run("packed array leaves two padding bits in every register", func(t *testing.T) {
+		array := MakeArrayNInRegAccess(8, 4, 15)
+		check(array, MakeArrayOneInRegAccess(4, 4, 30, 2), false)
+		check(array, MakeSingleOneRegAccess(5, 29, 1), true)
+	})
+
+	t.Run("last register holds only one of five 15-bit items", func(t *testing.T) {
+		array := MakeArrayNInRegMInEndRegAccess(5, 4, 15)
+		check(array, MakeSingleOneRegAccess(5, 15, 1), true)
+		check(array, MakeSingleOneRegAccess(6, 14, 1), true)
+		check(array, MakeSingleOneRegAccess(6, 15, 1), false)
+	})
+
+	t.Run("each 33-bit item uses only bit 0 of its second register", func(t *testing.T) {
+		array := MakeArrayOneInNRegsAccess(3, 4, 33)
+		check(array, MakeSingleOneRegAccess(5, 0, 1), true)
+		check(array, MakeSingleOneRegAccess(5, 1, 1), false)
+		check(array, MakeSingleOneRegAccess(6, 1, 1), true)
+	})
+
+	t.Run("empty accesses occupy no bits", func(t *testing.T) {
+		field := MakeSingleOneRegAccess(0, 0, 1)
+		check(field, Access{}, false)
+		check(field, MakeSingleOneRegAccess(0, 0, 0), false)
+	})
+}
+
+func TestAccessFirstOverlap(t *testing.T) {
+	tests := []struct {
+		name     string
+		a, b     Access
+		wantAddr int64
+		wantBits SingleRange
+	}{
+		{
+			"fields share bits 6 through 9",
+			MakeSingleOneRegAccess(4, 2, 8),
+			MakeSingleOneRegAccess(4, 6, 8),
+			4, SingleRange{Start: 6, End: 9},
+		},
+		{
+			"first shared bit is in the second register",
+			MakeSingleNRegsAccess(4, 8, 60),
+			MakeArrayOneInRegAccess(3, 4, 0, 8),
+			5, SingleRange{Start: 0, End: 7},
+		},
+		{
+			"packed array ends at bit 9 of its third register",
+			MakeArrayNRegsAccess(5, 4, 4, 14),
+			MakeSingleOneRegAccess(6, 8, 8),
+			6, SingleRange{Start: 8, End: 9},
+		},
+		{
+			"skip padding at the end of the first 33-bit item",
+			MakeArrayOneInNRegsAccess(3, 4, 33),
+			MakeArrayOneInRegAccess(3, 5, 1, 1),
+			6, SingleRange{Start: 1, End: 1},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			addr, bits, ok := tt.a.FirstOverlap(tt.b)
+			if !ok || addr != tt.wantAddr || bits != tt.wantBits {
+				t.Errorf("FirstOverlap() = %d, %s, %t, want %d, %s, true", addr, bits, ok, tt.wantAddr, tt.wantBits)
+			}
+		})
+	}
+}

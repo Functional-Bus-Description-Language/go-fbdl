@@ -10,6 +10,9 @@ import (
 	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/types"
 )
 
+// Standalone controls reserve every bit, regardless of the bus width.
+const controlWidth = math.MaxInt64
+
 type namedAccess struct {
 	name            string
 	access          types.Access
@@ -27,13 +30,13 @@ func checkBlockAccesses(block *fn.Block) error {
 
 	for i, left := range accesses {
 		for _, right := range accesses[i+1:] {
-			if right.access.StartAddr > left.access.EndAddr {
+			if !left.access.SharesReg(right.access) {
 				break
 			}
-			addr, bits, overlaps := accessOverlap(left.access, right.access)
-			if overlaps {
+			if left.access.Overlaps(right.access) {
+				addr, bits, _ := left.access.FirstOverlap(right.access)
 				location := fmt.Sprintf("register %d", addr)
-				if bits.End != math.MaxInt64 {
+				if bits.End != controlWidth-1 {
 					location += fmt.Sprintf(", bits %s", bits)
 				}
 				return fmt.Errorf(
@@ -71,18 +74,21 @@ func blockAccesses(block *fn.Block) []namedAccess {
 			return
 		}
 
-		// A control can share a register with its own data. A standalone
-		// control occupies the address regardless of the register width.
+		control := types.Access{
+			RegCount:  1,
+			ItemWidth: controlWidth,
+			StartAddr: *addr,
+			EndAddr:   *addr,
+			EndBit:    controlWidth - 1,
+		}
+		// A control can share a register with its own data or another
+		// control of the same functionality.
 		for _, own := range accesses[firstAccess:] {
-			if own.access.StartAddr <= *addr && *addr <= own.access.EndAddr {
+			if own.access.SharesReg(control) {
 				return
 			}
 		}
-		accesses = append(accesses, namedAccess{name: name, access: types.Access{
-			StartAddr: *addr,
-			EndAddr:   *addr,
-			EndBit:    math.MaxInt64,
-		}})
+		add(name, control)
 	}
 
 	addIRQ := func(prefix string, irq *fn.Irq) {
@@ -155,59 +161,4 @@ func blockAccesses(block *fn.Block) []namedAccess {
 	}
 
 	return accesses
-}
-
-func accessOverlap(a, b types.Access) (int64, types.SingleRange, bool) {
-	first := max(a.StartAddr, b.StartAddr)
-	last := min(a.EndAddr, b.EndAddr)
-
-	// Between the shared address range's endpoints, each access occupies
-	// the same bits in every register or starts at bit zero in every
-	// register. The latter can vary for ArrayOneInNRegs, which has at
-	// least one full register out of any two consecutive registers.
-	for addr := first; addr <= last; {
-		aBits := accessBits(a, addr)
-		bBits := accessBits(b, addr)
-		bits := types.SingleRange{Start: max(aBits.Start, bBits.Start), End: min(aBits.End, bBits.End)}
-		if bits.Start <= bits.End {
-			return addr, bits, true
-		}
-		if addr == last {
-			break
-		}
-		if addr-first < 2 {
-			addr++
-		} else {
-			addr = last
-		}
-	}
-
-	return 0, types.SingleRange{}, false
-}
-
-func accessBits(access types.Access, addr int64) types.SingleRange {
-	if access.Type == "ArrayOneInReg" {
-		return types.SingleRange{Start: access.StartBit, End: access.EndBit}
-	}
-
-	bits := types.SingleRange{End: access.RegWidth - 1}
-	if addr == access.StartAddr {
-		bits.Start = access.StartBit
-	}
-	if addr == access.EndAddr {
-		bits.End = access.EndBit
-		return bits
-	}
-
-	switch access.Type {
-	case "ArrayNInReg", "ArrayNInRegMInEndReg":
-		bits.End = access.StartRegWidth - 1
-	case "ArrayOneInNRegs":
-		regsPerItem := 1 + (access.ItemWidth-1)/access.RegWidth
-		if (addr-access.StartAddr)%regsPerItem == regsPerItem-1 {
-			bits.End = access.EndBit
-		}
-	}
-
-	return bits
 }

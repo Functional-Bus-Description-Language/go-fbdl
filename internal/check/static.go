@@ -41,7 +41,7 @@ func checkStaticReadValues(block *fn.Block) error {
 
 	for i, left := range statics {
 		for _, right := range statics[i+1:] {
-			if right.Access.StartAddr > left.Access.EndAddr {
+			if !left.Access.SharesReg(right.Access) {
 				break
 			}
 			if left.ReadValue == "" && right.ReadValue == "" {
