@@ -12,35 +12,36 @@ func TestBlockAccesses(t *testing.T) {
 	types.Init(32)
 
 	type field struct {
-		kind      string
-		control   bool
-		writeName string // Writable field or control when placed next to config "a".
+		kind        string
+		control     bool
+		writable    bool
+		writeSuffix string // A write to the IRQ flag register triggers its clear control.
 	}
 
 	// Keep the order used by blockAccesses so the names in errors are predictable.
 	fields := []field{
-		{kind: "config", writeName: "b"},
-		{kind: "irq", writeName: "b.clear"},
-		{kind: "irq enable", writeName: "b.enable"},
+		{kind: "config", writable: true},
+		{kind: "irq", writable: true, writeSuffix: ".clear"},
+		{kind: "irq enable", writable: true},
 		{kind: "irq clear", control: true},
-		{kind: "mask", writeName: "b"},
-		{kind: "proc param", writeName: "b.arg"},
+		{kind: "mask", writable: true},
+		{kind: "proc param", writable: true},
 		{kind: "proc return"},
 		{kind: "proc call", control: true},
 		{kind: "proc exit", control: true},
 		{kind: "static"},
 		{kind: "status"},
-		{kind: "stream param", writeName: "b.arg"},
+		{kind: "stream param", writable: true},
 		{kind: "stream return"},
 		{kind: "stream strobe", control: true},
-		{kind: "group config", writeName: "b.field"},
+		{kind: "group config", writable: true},
 		{kind: "group irq"},
-		{kind: "group irq enable", writeName: "b.field.enable"},
+		{kind: "group irq enable", writable: true},
 		{kind: "group irq clear", control: true},
-		{kind: "group mask", writeName: "b.field"},
+		{kind: "group mask", writable: true},
 		{kind: "group static"},
 		{kind: "group status"},
-		{kind: "group param", writeName: "b.arg"},
+		{kind: "group param", writable: true},
 		{kind: "group return"},
 	}
 
@@ -65,8 +66,10 @@ func TestBlockAccesses(t *testing.T) {
 			switch {
 			case wantLocation != "":
 				want = fmt.Sprintf("accesses of 'main.%s' and 'main.%s' overlap at %s", left, right, wantLocation)
-			case second == adjacent && a.kind == "config" && b.writeName != "":
-				want = fmt.Sprintf("config 'main.a' cannot share register 3 with 'main.%s' because both are writable", b.writeName)
+			case second == adjacent && (a.kind == "config" || a.kind == "mask") && b.writable:
+				want = fmt.Sprintf("%s 'main.a' cannot share register 3 with 'main.%s' because both are writable", a.kind, right+b.writeSuffix)
+			case second == adjacent && b.kind == "mask" && a.writable:
+				want = fmt.Sprintf("mask 'main.b' cannot share register 3 with 'main.%s' because both are writable", left+a.writeSuffix)
 			default:
 				if err != nil {
 					t.Errorf("Bus() = %v, want nil", err)

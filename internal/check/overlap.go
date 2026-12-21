@@ -19,6 +19,7 @@ const (
 	readOnly accessKind = iota
 	writable
 	standaloneConfig
+	standaloneMask
 )
 
 type writeControl struct {
@@ -62,7 +63,7 @@ func checkBlockAccesses(block *fn.Block) error {
 			if err := checkStatusReadValue(block.Name, &left, &right); err != nil {
 				return err
 			}
-			if err := checkStandaloneConfig(block.Name, &left, &right); err != nil {
+			if err := checkStandaloneConfigOrMask(block.Name, &left, &right); err != nil {
 				return err
 			}
 		}
@@ -141,7 +142,7 @@ func blockAccesses(block *fn.Block) []namedAccess {
 		addIRQ("", irq)
 	}
 	for _, mask := range block.Masks {
-		add(mask.Name, mask.Access, writable)
+		add(mask.Name, mask.Access, standaloneMask)
 	}
 	for _, proc := range block.Procs {
 		firstAccess := len(accesses)
