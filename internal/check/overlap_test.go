@@ -12,34 +12,35 @@ func TestBlockAccesses(t *testing.T) {
 	types.Init(32)
 
 	type field struct {
-		kind    string
-		control bool
+		kind      string
+		control   bool
+		writeName string // Writable field or control when placed next to config "a".
 	}
 
 	// Keep the order used by blockAccesses so the names in errors are predictable.
 	fields := []field{
-		{kind: "config"},
-		{kind: "irq"},
-		{kind: "irq enable"},
+		{kind: "config", writeName: "b"},
+		{kind: "irq", writeName: "b.clear"},
+		{kind: "irq enable", writeName: "b.enable"},
 		{kind: "irq clear", control: true},
-		{kind: "mask"},
-		{kind: "proc param"},
+		{kind: "mask", writeName: "b"},
+		{kind: "proc param", writeName: "b.arg"},
 		{kind: "proc return"},
 		{kind: "proc call", control: true},
 		{kind: "proc exit", control: true},
 		{kind: "static"},
 		{kind: "status"},
-		{kind: "stream param"},
+		{kind: "stream param", writeName: "b.arg"},
 		{kind: "stream return"},
 		{kind: "stream strobe", control: true},
-		{kind: "group config"},
+		{kind: "group config", writeName: "b.field"},
 		{kind: "group irq"},
-		{kind: "group irq enable"},
+		{kind: "group irq enable", writeName: "b.field.enable"},
 		{kind: "group irq clear", control: true},
-		{kind: "group mask"},
+		{kind: "group mask", writeName: "b.field"},
 		{kind: "group static"},
 		{kind: "group status"},
-		{kind: "group param"},
+		{kind: "group param", writeName: "b.arg"},
 		{kind: "group return"},
 	}
 
@@ -60,14 +61,19 @@ func TestBlockAccesses(t *testing.T) {
 			right := addOverlapField(&block, b.kind, "b", second.access)
 
 			err := Bus(&block)
-			if wantLocation == "" {
+			var want string
+			switch {
+			case wantLocation != "":
+				want = fmt.Sprintf("accesses of 'main.%s' and 'main.%s' overlap at %s", left, right, wantLocation)
+			case second == adjacent && a.kind == "config" && b.writeName != "":
+				want = fmt.Sprintf("config 'main.a' cannot share register 3 with 'main.%s' because both are writable", b.writeName)
+			default:
 				if err != nil {
 					t.Errorf("Bus() = %v, want nil", err)
 				}
 				return
 			}
 
-			want := fmt.Sprintf("accesses of 'main.%s' and 'main.%s' overlap at %s", left, right, wantLocation)
 			if err == nil || err.Error() != want {
 				t.Errorf("Bus() = %v, want %q", err, want)
 			}
