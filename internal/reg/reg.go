@@ -1,7 +1,7 @@
 package reg
 
 import (
-	"log"
+	"errors"
 	"sort"
 
 	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/fn"
@@ -14,7 +14,14 @@ import (
 var busAlign int64
 var busWidth int64
 
-func Registerify(bus *fn.Block, addTimestamp bool) {
+func Registerify(bus *fn.Block, addTimestamp bool) error {
+	if bus.HasFunctionality("ID") {
+		return errors.New("'ID' is reserved functionality name in main bus")
+	}
+	if addTimestamp && bus.HasFunctionality("TIMESTAMP") {
+		return errors.New("'TIMESTAMP' is reserved functionality name in main bus")
+	}
+
 	busAlign = bus.Align
 	busWidth = bus.Width
 	types.Init(busWidth)
@@ -45,9 +52,6 @@ func Registerify(bus *fn.Block, addTimestamp bool) {
 
 	assignBlockAddrSpaces(bus, 0)
 
-	if bus.HasFunctionality("ID") {
-		log.Fatalf("'ID' is reserved functionality name in main bus")
-	}
 	id := id()
 	id.Access = types.MakeSingleAccess(0, 0, id.Width)
 	hash := int64(bus.Hash())
@@ -59,13 +63,12 @@ func Registerify(bus *fn.Block, addTimestamp bool) {
 	bus.Statics = append(bus.Statics, id)
 
 	if addTimestamp {
-		if bus.HasFunctionality("TIMESTAMP") {
-			log.Fatalf("'TIMESTAMP' is reserved functionality name in main bus")
-		}
 		ts := timestamp()
 		ts.Access = types.MakeSingleAccess(timestampAddr, 0, ts.Width)
 		bus.Statics = append(bus.Statics, ts)
 	}
+
+	return nil
 }
 
 func regFunctionalities(blk *fn.Block, addr int64) int64 {

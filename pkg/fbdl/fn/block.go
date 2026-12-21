@@ -56,43 +56,26 @@ func (blk *Block) InstanceBaseAddr(parentBaseAddr, index int64) int64 {
 	return parentBaseAddr + blk.StartAddr() + index*blk.Sizes.Aligned
 }
 
+// HasFunctionality reports whether a direct child of the block has the given name.
 func (blk *Block) HasFunctionality(name string) bool {
-	for i := range blk.Configs {
-		if blk.Configs[i].Name == name {
-			return true
-		}
-	}
-	for i := range blk.Masks {
-		if blk.Masks[i].Name == name {
-			return true
-		}
-	}
-	for i := range blk.Procs {
-		if blk.Procs[i].Name == name {
-			return true
-		}
-	}
-	for i := range blk.Statics {
-		if blk.Statics[i].Name == name {
-			return true
-		}
-	}
-	for i := range blk.Statuses {
-		if blk.Statuses[i].Name == name {
-			return true
-		}
-	}
-	for i := range blk.Streams {
-		if blk.Streams[i].Name == name {
-			return true
-		}
-	}
-	for i := range blk.Subblocks {
-		if blk.Subblocks[i].Name == name {
-			return true
-		}
-	}
+	return hasName(blk.Blackboxes, name) ||
+		hasName(blk.Configs, name) ||
+		hasName(blk.Groups, name) ||
+		hasName(blk.Irqs, name) ||
+		hasName(blk.Masks, name) ||
+		hasName(blk.Procs, name) ||
+		hasName(blk.Statics, name) ||
+		hasName(blk.Statuses, name) ||
+		hasName(blk.Streams, name) ||
+		hasName(blk.Subblocks, name)
+}
 
+func hasName[T Functionality](funcs []T, name string) bool {
+	for _, f := range funcs {
+		if f.GetName() == name {
+			return true
+		}
+	}
 	return false
 }
 

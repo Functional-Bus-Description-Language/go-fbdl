@@ -52,7 +52,9 @@ func main() {
 	}
 
 	if bus != nil {
-		reg.Registerify(bus, args.AddTimestamp)
+		if err := reg.Registerify(bus, args.AddTimestamp); err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	err = check.Bus(bus)

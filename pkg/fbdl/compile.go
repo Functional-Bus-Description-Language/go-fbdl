@@ -10,7 +10,7 @@ import (
 )
 
 // Compile compiles functional bus description for a main bus named mainName located in the file which path is provided as mainPath.
-// If noTimestamp is true, then the bus timestamp is not generated.
+// The main bus reserves ID and, when addTimestamp is true, TIMESTAMP.
 func Compile(mainPath, mainName string, addTimestamp bool) (*fn.Block, map[string]*pkg.Package, error) {
 	packages := parser.DiscoverPackages(mainPath)
 	if err := parser.ParsePackages(packages); err != nil {
@@ -29,7 +29,9 @@ func Compile(mainPath, mainName string, addTimestamp bool) (*fn.Block, map[strin
 		pkgs[k] = v
 	}
 
-	reg.Registerify(bus, addTimestamp)
+	if err := reg.Registerify(bus, addTimestamp); err != nil {
+		return nil, nil, err
+	}
 	if err := check.Bus(bus); err != nil {
 		return nil, nil, err
 	}

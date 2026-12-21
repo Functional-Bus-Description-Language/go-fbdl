@@ -22,7 +22,9 @@ func TestStatusGaps(t *testing.T) {
 		Irqs:     []*fn.Irq{irq},
 	}
 
-	Registerify(&bus, false)
+	if err := Registerify(&bus, false); err != nil {
+		t.Fatal(err)
+	}
 
 	// Reading the config would consume the first read of the 24-bit status.
 	if want := types.MakeSingleAccess(3, 0, 24); once.Access != want {
@@ -92,7 +94,9 @@ func TestStatusArrayReuse(t *testing.T) {
 	rest := &fn.Status{Func: fn.Func{IsArray: true, Count: 3}, Width: 4}
 	tail := &fn.Status{Func: fn.Func{IsArray: true, Count: 2}, Width: 12}
 	bus := fn.Block{Width: 32, Statuses: []*fn.Status{large, small, rest, tail}}
-	Registerify(&bus, false)
+	if err := Registerify(&bus, false); err != nil {
+		t.Fatal(err)
+	}
 
 	if err := check.Bus(&bus); err != nil {
 		t.Fatal(err)

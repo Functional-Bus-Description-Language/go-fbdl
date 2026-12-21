@@ -192,7 +192,9 @@ func TestConfigPlacement(t *testing.T) {
 			bus.Irqs = []*fn.Irq{{OutTrigger: "Level", Clear: "Explicit"}}
 		}
 
-		Registerify(&bus, false)
+		if err := Registerify(&bus, false); err != nil {
+			t.Fatal(err)
+		}
 		if err := check.Bus(&bus); err != nil {
 			t.Fatal(err)
 		}
@@ -219,7 +221,9 @@ func TestConfigPlacement(t *testing.T) {
 		st := &fn.Status{Func: fn.Func{IsArray: true, Count: 4}, Width: 20}
 		cfg := &fn.Config{Width: 8, Atomic: true, ReadValue: test.readValue}
 		bus := fn.Block{Width: 32, Statuses: []*fn.Status{st}, Configs: []*fn.Config{cfg}}
-		Registerify(&bus, false)
+		if err := Registerify(&bus, false); err != nil {
+			t.Fatal(err)
+		}
 		if want := types.MakeSingleAccess(test.addr, test.bit, 8); cfg.Access != want {
 			t.Errorf("config with read-value %q = %+v, want %+v", test.readValue, cfg.Access, want)
 		}

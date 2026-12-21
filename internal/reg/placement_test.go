@@ -37,7 +37,9 @@ func TestNestedBlockAddresses(t *testing.T) {
 		Subblocks: []*fn.Block{modules},
 	}
 
-	Registerify(&bus, false)
+	if err := Registerify(&bus, false); err != nil {
+		t.Fatal(err)
+	}
 	if err := check.Bus(&bus); err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +97,9 @@ func TestRegisterificationOrder(t *testing.T) {
 		},
 	}
 
-	Registerify(&bus, false)
+	if err := Registerify(&bus, false); err != nil {
+		t.Fatal(err)
+	}
 
 	// Look up each field by declaration index. Placement must not reorder
 	// the original slices. All fields here require fresh registers.
@@ -219,7 +223,9 @@ func TestMaskPlacement(t *testing.T) {
 		Irqs:     []*fn.Irq{{OutTrigger: "Level", Clear: "Explicit"}},
 	}
 
-	Registerify(&bus, false)
+	if err := Registerify(&bus, false); err != nil {
+		t.Fatal(err)
+	}
 	if err := check.Bus(&bus); err != nil {
 		t.Fatal(err)
 	}

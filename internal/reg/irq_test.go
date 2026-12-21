@@ -22,7 +22,9 @@ func TestOutEdgeIRQ(t *testing.T) {
 		Irqs:     []*fn.Irq{edge, enabled, array, level},
 	}
 
-	Registerify(&bus, false)
+	if err := Registerify(&bus, false); err != nil {
+		t.Fatal(err)
+	}
 
 	for i, irq := range bus.Irqs[:3] {
 		if irq.Access != (types.Access{}) || irq.ClearAddr != nil {
@@ -52,7 +54,9 @@ func TestEnabledLevelIRQ(t *testing.T) {
 	next := &fn.Irq{OutTrigger: "Level", Clear: "On Read"}
 	bus := fn.Block{Width: 32, Irqs: []*fn.Irq{explicit, onRead, next}}
 
-	Registerify(&bus, false)
+	if err := Registerify(&bus, false); err != nil {
+		t.Fatal(err)
+	}
 
 	if explicit.Access != types.MakeSingleAccess(1, 0, 1) ||
 		explicit.EnableAccess != types.MakeSingleAccess(1, 1, 1) ||
