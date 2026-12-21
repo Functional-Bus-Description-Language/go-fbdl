@@ -41,11 +41,14 @@ func regIrqSingle(irq *fn.Irq, addr int64, gp *gap.Pool) int64 {
 		}
 	}
 
-	// Handle all remaining cases.
-
 	irq.Access = types.MakeSingleAccess(addr, 0, 1)
 	if irq.AddEnable {
-		irq.EnableAccess = types.MakeSingleAccess(addr, 1, 1)
+		if irq.Clear == "On Read" {
+			// Reading the enable bit must not clear a pending IRQ.
+			irq.EnableAccess = types.MakeSingleAccess(addr+1, 0, 1)
+		} else {
+			irq.EnableAccess = types.MakeSingleAccess(addr, 1, 1)
+		}
 		addr++
 	}
 	if irq.Clear == "Explicit" {

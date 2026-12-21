@@ -45,3 +45,27 @@ func TestOutEdgeIRQ(t *testing.T) {
 		t.Errorf("bus uses %d registers, want 5", bus.Sizes.Own)
 	}
 }
+
+func TestEnabledLevelIRQ(t *testing.T) {
+	explicit := &fn.Irq{OutTrigger: "Level", Clear: "Explicit", AddEnable: true}
+	onRead := &fn.Irq{OutTrigger: "Level", Clear: "On Read", AddEnable: true}
+	next := &fn.Irq{OutTrigger: "Level", Clear: "On Read"}
+	bus := fn.Block{Width: 32, Irqs: []*fn.Irq{explicit, onRead, next}}
+
+	Registerify(&bus, false)
+
+	if explicit.Access != types.MakeSingleAccess(1, 0, 1) ||
+		explicit.EnableAccess != types.MakeSingleAccess(1, 1, 1) ||
+		explicit.ClearAddr == nil || *explicit.ClearAddr != 2 {
+		t.Errorf("unexpected explicitly cleared IRQ layout: %+v", explicit)
+	}
+	if onRead.Access != types.MakeSingleAccess(3, 0, 1) || onRead.ClearAddr != nil {
+		t.Errorf("unexpected clear-on-read IRQ layout: %+v", onRead)
+	}
+	if want := types.MakeSingleAccess(4, 0, 1); onRead.EnableAccess != want {
+		t.Errorf("clear-on-read enable access = %+v, want %+v", onRead.EnableAccess, want)
+	}
+	if next.Access.StartAddr != 5 || bus.Sizes.Own != 6 {
+		t.Errorf("next IRQ address = %d, bus size = %d, want 5 and 6", next.Access.StartAddr, bus.Sizes.Own)
+	}
+}
