@@ -29,9 +29,9 @@
 //  17. IRQ arrays
 //  18. IRQ singles
 //
-// Group and mask array registerification are not yet implemented. IRQ
-// arrays currently support only edge-triggered outputs, which may have
-// enable bits. The order reserves positions for the unsupported cases.
+// Group registerification is not yet implemented. IRQ arrays currently
+// support only edge-triggered outputs, which may have enable bits.
+// The order reserves positions for the unsupported cases.
 //
 // # Placement priorities
 //

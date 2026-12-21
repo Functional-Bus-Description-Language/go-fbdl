@@ -86,6 +86,7 @@ func TestRegisterificationOrder(t *testing.T) {
 			{Width: 8, Atomic: true},
 			{Width: 16, Atomic: true},
 			{Width: 16, Atomic: true},
+			{Func: array, Width: 16},
 		},
 		Statuses: []*fn.Status{{Width: 32, Atomic: true}, {Func: array, Width: 16}},
 		Irqs: []*fn.Irq{
@@ -108,16 +109,17 @@ func TestRegisterificationOrder(t *testing.T) {
 		{"stream", bus.Streams[0].StbAddr, 2},
 		{"static array", bus.Statics[1].Access.StartAddr, 3},
 		{"config array", bus.Configs[1].Access.StartAddr, 5},
-		{"status array", bus.Statuses[1].Access.StartAddr, 6},
-		{"static single", bus.Statics[0].Access.StartAddr, 7},
-		{"config single", bus.Configs[0].Access.StartAddr, 8},
-		{"first wide atomic mask", bus.Masks[2].Access.StartAddr, 9},
-		{"second wide atomic mask", bus.Masks[3].Access.StartAddr, 10},
-		{"narrow atomic mask", bus.Masks[1].Access.StartAddr, 11},
-		{"non-atomic mask", bus.Masks[0].Access.StartAddr, 12},
-		{"status single", bus.Statuses[0].Access.StartAddr, 13},
-		{"IRQ array", bus.Irqs[1].EnableAccess.StartAddr, 14},
-		{"IRQ single", bus.Irqs[0].EnableAccess.StartAddr, 15},
+		{"mask array", bus.Masks[4].Access.StartAddr, 6},
+		{"status array", bus.Statuses[1].Access.StartAddr, 7},
+		{"static single", bus.Statics[0].Access.StartAddr, 8},
+		{"config single", bus.Configs[0].Access.StartAddr, 9},
+		{"first wide atomic mask", bus.Masks[2].Access.StartAddr, 10},
+		{"second wide atomic mask", bus.Masks[3].Access.StartAddr, 11},
+		{"narrow atomic mask", bus.Masks[1].Access.StartAddr, 12},
+		{"non-atomic mask", bus.Masks[0].Access.StartAddr, 13},
+		{"status single", bus.Statuses[0].Access.StartAddr, 14},
+		{"IRQ array", bus.Irqs[1].EnableAccess.StartAddr, 15},
+		{"IRQ single", bus.Irqs[0].EnableAccess.StartAddr, 16},
 	}
 	for _, test := range tests {
 		if test.got != test.want {
@@ -187,6 +189,55 @@ func TestArrayGaps(t *testing.T) {
 				t.Fatalf("config access = %+v, next = %d, want %+v, next = %d", cfg.Access, next, test.want, test.want.EndAddr+1)
 			}
 			checkGaps(&configPool, gap.ReadOnly)
+
+			var maskPool gap.Pool
+			mask := &fn.Mask{Func: array, Width: test.want.ItemWidth}
+			next = regMask(mask, 1, &maskPool)
+			if mask.Access != test.want || next != test.want.EndAddr+1 {
+				t.Fatalf("mask access = %+v, next = %d, want %+v, next = %d", mask.Access, next, test.want, test.want.EndAddr+1)
+			}
+			checkGaps(&maskPool, gap.ReadOnly)
 		})
+	}
+}
+
+func TestMaskPlacement(t *testing.T) {
+	// Register 1 has a write-only gap. Register 2 has a read-write gap.
+	// The config needs a fresh register and leaves a read-only gap.
+	bus := fn.Block{
+		Width: 32,
+		Statics: []*fn.Static{
+			{Width: 20, ReadValue: `x"00000"`},
+			{Width: 16},
+		},
+		Configs: []*fn.Config{{Width: 20}},
+		Masks: []*fn.Mask{
+			{Width: 12, Atomic: true},
+			{Width: 4, Atomic: false},
+		},
+		Statuses: []*fn.Status{{Width: 4}},
+		Irqs:     []*fn.Irq{{OutTrigger: "Level", Clear: "Explicit"}},
+	}
+
+	Registerify(&bus, false)
+	if err := check.Bus(&bus); err != nil {
+		t.Fatal(err)
+	}
+
+	// Only the status can use the four bits left above the first mask.
+	tests := []struct {
+		name      string
+		got, want types.Access
+	}{
+		{"config", bus.Configs[0].Access, types.MakeSingleAccess(3, 0, 20)},
+		{"mask in static gap", bus.Masks[0].Access, types.MakeSingleAccess(2, 16, 12)},
+		{"independent mask", bus.Masks[1].Access, types.MakeSingleAccess(4, 0, 4)},
+		{"status in mask gap", bus.Statuses[0].Access, types.MakeSingleAccess(2, 28, 4)},
+		{"explicit IRQ clear", bus.Irqs[0].Access, types.MakeSingleAccess(5, 0, 1)},
+	}
+	for _, test := range tests {
+		if test.got != test.want {
+			t.Errorf("%s = %+v, want %+v", test.name, test.got, test.want)
+		}
 	}
 }

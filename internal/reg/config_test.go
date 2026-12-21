@@ -10,7 +10,7 @@ import (
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/gap"
 )
 
-func TestConfigGaps(t *testing.T) {
+func TestConfigAndMaskGaps(t *testing.T) {
 	busWidth = 32
 	types.Init(busWidth)
 
@@ -37,21 +37,38 @@ func TestConfigGaps(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			var pool gap.Pool
-			pool.Add(gap.Single{Addr: 1, StartBit: 16, EndBit: 31, Type: gap.ReadWrite})
-			cfg := &fn.Config{Func: fn.Func{IsArray: test.count > 0, Count: test.count}, Width: test.width}
-			next := regConfig(cfg, 2, &pool)
-			if cfg.Access != test.want || next != test.next {
-				t.Fatalf("access = %+v, next = %d, want %+v, next = %d", cfg.Access, next, test.want, test.next)
-			}
-			for _, want := range test.remaining {
-				if got, ok := pool.GetSingle(1, gap.ReadOnly); !ok || got != want {
-					t.Errorf("remaining gap = %+v, want %+v", got, want)
+			checkGaps := func(pool *gap.Pool) {
+				t.Helper()
+				for _, want := range test.remaining {
+					if got, ok := pool.GetSingle(1, gap.ReadOnly); !ok || got != want {
+						t.Errorf("remaining gap = %+v, want %+v", got, want)
+					}
+				}
+				if got, ok := pool.GetSingle(1, gap.ReadOnly); ok {
+					t.Errorf("unexpected gap %+v", got)
 				}
 			}
-			if got, ok := pool.GetSingle(1, gap.ReadOnly); ok {
-				t.Errorf("unexpected gap %+v", got)
+
+			existing := gap.Single{Addr: 1, StartBit: 16, EndBit: 31, Type: gap.ReadWrite}
+			field := fn.Func{IsArray: test.count > 0, Count: test.count}
+
+			var configPool gap.Pool
+			configPool.Add(existing)
+			cfg := &fn.Config{Func: field, Width: test.width}
+			next := regConfig(cfg, 2, &configPool)
+			if cfg.Access != test.want || next != test.next {
+				t.Fatalf("config access = %+v, next = %d, want %+v, next = %d", cfg.Access, next, test.want, test.next)
 			}
+			checkGaps(&configPool)
+
+			var maskPool gap.Pool
+			maskPool.Add(existing)
+			mask := &fn.Mask{Func: field, Width: test.width}
+			next = regMask(mask, 2, &maskPool)
+			if mask.Access != test.want || next != test.next {
+				t.Fatalf("mask access = %+v, next = %d, want %+v, next = %d", mask.Access, next, test.want, test.next)
+			}
+			checkGaps(&maskPool)
 		})
 	}
 
@@ -70,30 +87,47 @@ func TestConfigGaps(t *testing.T) {
 	}
 }
 
-func TestConfigArrayReuse(t *testing.T) {
+func TestConfigAndMaskArrayReuse(t *testing.T) {
 	busWidth = 32
 	types.Init(busWidth)
 
-	var pool gap.Pool
-	pool.Add(gap.Array{StartAddr: 1, EndAddr: 5, StartBit: 20, EndBit: 31, Type: gap.ReadWrite})
-	cfg := &fn.Config{Func: fn.Func{IsArray: true, Count: 3}, Width: 8, Atomic: true}
-	next := regConfig(cfg, 6, &pool)
-	if want := types.MakeArrayOneInRegAccess(3, 1, 20, 8); cfg.Access != want || next != 6 {
-		t.Fatalf("access = %+v, next = %d, want %+v, next = 6", cfg.Access, next, want)
+	existing := gap.Array{StartAddr: 1, EndAddr: 5, StartBit: 20, EndBit: 31, Type: gap.ReadWrite}
+	array := fn.Func{IsArray: true, Count: 3}
+	want := types.MakeArrayOneInRegAccess(3, 1, 20, 8)
+
+	// Only the registers touched by the array lose write access.
+	checkGaps := func(pool *gap.Pool) {
+		t.Helper()
+		high := gap.Array{StartAddr: 1, EndAddr: 3, StartBit: 28, EndBit: 31, Type: gap.ReadOnly}
+		tail := gap.Array{StartAddr: 4, EndAddr: 5, StartBit: 20, EndBit: 31, Type: gap.ReadWrite}
+		if got, ok := pool.GetArray(3, 4, gap.ReadOnly); !ok || got != high {
+			t.Errorf("high bits = %+v, want %+v", got, high)
+		}
+		if got, ok := pool.GetArray(2, 12, gap.ReadWrite); !ok || got != tail {
+			t.Errorf("unused registers = %+v, want %+v", got, tail)
+		}
 	}
 
-	// Only the registers touched by the config lose write access.
-	high := gap.Array{StartAddr: 1, EndAddr: 3, StartBit: 28, EndBit: 31, Type: gap.ReadOnly}
-	tail := gap.Array{StartAddr: 4, EndAddr: 5, StartBit: 20, EndBit: 31, Type: gap.ReadWrite}
-	if got, ok := pool.GetArray(3, 4, gap.ReadOnly); !ok || got != high {
-		t.Errorf("high bits = %+v, want %+v", got, high)
+	var configPool gap.Pool
+	configPool.Add(existing)
+	cfg := &fn.Config{Func: array, Width: 8, Atomic: true}
+	next := regConfig(cfg, 6, &configPool)
+	if cfg.Access != want || next != 6 {
+		t.Fatalf("config access = %+v, next = %d, want %+v, next = 6", cfg.Access, next, want)
 	}
-	if got, ok := pool.GetArray(2, 12, gap.ReadWrite); !ok || got != tail {
-		t.Errorf("unused registers = %+v, want %+v", got, tail)
+	checkGaps(&configPool)
+
+	var maskPool gap.Pool
+	maskPool.Add(existing)
+	mask := &fn.Mask{Func: array, Width: 8, Atomic: true}
+	next = regMask(mask, 6, &maskPool)
+	if mask.Access != want || next != 6 {
+		t.Fatalf("mask access = %+v, next = %d, want %+v, next = 6", mask.Access, next, want)
 	}
+	checkGaps(&maskPool)
 }
 
-func TestConfigReadValue(t *testing.T) {
+func TestConfigAndMaskReadValue(t *testing.T) {
 	busWidth = 32
 	types.Init(busWidth)
 
@@ -106,28 +140,42 @@ func TestConfigReadValue(t *testing.T) {
 		types.MakeArrayNInRegMInEndRegAccess(5, 4, 15),
 		types.MakeArrayOneInNRegsAccess(3, 4, 40),
 	}
-	for _, want := range tests {
-		t.Run(want.Type, func(t *testing.T) {
-			var pool gap.Pool
-			existing := gap.Array{StartAddr: 1, EndAddr: 3, StartBit: 8, EndBit: 31, Type: gap.ReadWrite}
-			pool.Add(existing)
-			cfg := &fn.Config{
-				Func:      fn.Func{IsArray: want.ItemCount > 1, Count: want.ItemCount},
-				Width:     want.ItemWidth,
-				ReadValue: `x"00"`,
+	existing := gap.Array{StartAddr: 1, EndAddr: 3, StartBit: 8, EndBit: 31, Type: gap.ReadWrite}
+	checkGaps := func(t *testing.T, pool *gap.Pool) {
+		t.Helper()
+		if got, ok := pool.GetArray(3, 24, gap.ReadWrite); !ok || got != existing {
+			t.Errorf("original gap = %+v, want %+v", got, existing)
+		}
+		for _, required := range []gap.Type{gap.ReadOnly, gap.WriteOnly} {
+			if got, ok := pool.GetSingle(1, required); ok {
+				t.Errorf("unexpected gap next to field with read-value: %+v", got)
 			}
+		}
+	}
+
+	for _, want := range tests {
+		field := fn.Func{IsArray: want.ItemCount > 1, Count: want.ItemCount}
+
+		t.Run("config/"+want.Type, func(t *testing.T) {
+			var pool gap.Pool
+			pool.Add(existing)
+			cfg := &fn.Config{Func: field, Width: want.ItemWidth, ReadValue: `x"00"`}
 			next := regConfig(cfg, 4, &pool)
 			if cfg.Access != want || next != want.EndAddr+1 {
 				t.Fatalf("access = %+v, next = %d, want %+v, next = %d", cfg.Access, next, want, want.EndAddr+1)
 			}
-			if got, ok := pool.GetArray(3, 24, gap.ReadWrite); !ok || got != existing {
-				t.Errorf("original gap = %+v, want %+v", got, existing)
+			checkGaps(t, &pool)
+		})
+
+		t.Run("mask/"+want.Type, func(t *testing.T) {
+			var pool gap.Pool
+			pool.Add(existing)
+			mask := &fn.Mask{Func: field, Width: want.ItemWidth, ReadValue: `x"00"`}
+			next := regMask(mask, 4, &pool)
+			if mask.Access != want || next != want.EndAddr+1 {
+				t.Fatalf("access = %+v, next = %d, want %+v, next = %d", mask.Access, next, want, want.EndAddr+1)
 			}
-			for _, required := range []gap.Type{gap.ReadOnly, gap.WriteOnly} {
-				if got, ok := pool.GetSingle(1, required); ok {
-					t.Errorf("unexpected gap next to read-value config: %+v", got)
-				}
-			}
+			checkGaps(t, &pool)
 		})
 	}
 }

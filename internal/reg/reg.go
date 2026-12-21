@@ -81,7 +81,7 @@ func regFunctionalities(blk *fn.Block, addr int64) int64 {
 	for _, arrays := range []bool{true, false} {
 		addr = regStatics(blk, addr, &gp, arrays)
 		addr = regConfigs(blk, addr, &gp, arrays)
-		addr = regMasks(blk, addr, arrays)
+		addr = regMasks(blk, addr, &gp, arrays)
 		addr = regStatuses(blk, addr, &gp, arrays)
 	}
 
@@ -130,7 +130,7 @@ func regConfigs(blk *fn.Block, addr int64, gp *gap.Pool, arrays bool) int64 {
 	return addr
 }
 
-func regMasks(blk *fn.Block, addr int64, arrays bool) int64 {
+func regMasks(blk *fn.Block, addr int64, gp *gap.Pool, arrays bool) int64 {
 	var masks []*fn.Mask
 	for _, mask := range blk.Masks {
 		if mask.IsArray == arrays {
@@ -144,7 +144,7 @@ func regMasks(blk *fn.Block, addr int64, arrays bool) int64 {
 		return masks[i].Width > masks[j].Width
 	})
 	for _, mask := range masks {
-		addr = regMask(mask, addr)
+		addr = regMask(mask, addr, gp)
 	}
 	return addr
 }

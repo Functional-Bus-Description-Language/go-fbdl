@@ -2,6 +2,7 @@ package reg
 
 import (
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/gap"
+	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/fn"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/types"
 )
 
@@ -10,6 +11,20 @@ import (
 type gapPolicy struct {
 	required  gap.Type
 	remaining gap.Type
+}
+
+// Configs and masks have the same register access requirements.
+func regWritable(field fn.Func, width int64, readValue types.BitStr, addr int64, gp *gap.Pool) (types.Access, int64) {
+	policy := gapPolicy{required: gap.ReadWrite, remaining: gap.ReadOnly}
+	if readValue != "" {
+		// An unrelated read would consume the first read.
+		policy = gapPolicy{}
+	}
+
+	if field.IsArray {
+		return policy.array(addr, field.Count, width, gp)
+	}
+	return policy.single(addr, width, gp)
 }
 
 // takeBits reserves the low bits of a gap. Only accesses allowed by both

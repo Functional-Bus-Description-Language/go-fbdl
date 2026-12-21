@@ -54,6 +54,22 @@
 //   - ArrayOneInNRegs starts each item in a new register. Unused high bits
 //     in the last register of each item form separate Singles.
 //
+// # Mask
+//
+// Masks follow the same gap rules as configs for every single and array
+// access type. The requester can update individual mask bits, but a write
+// still affects the whole register. An independent writable field must
+// therefore occupy a different register, even when atomic is false.
+//
+// With read-value unset, a mask can use a ReadWrite gap. Any unused bits
+// in the registers it occupies form ReadOnly gaps. For example, a 12-bit
+// mask can share a 32-bit register with a 16-bit static, leaving four bits
+// for a status. Registers outside the mask retain their original gaps.
+//
+// With read-value set, reading another field could consume the mask's
+// first read. The mask can neither use nor create gaps in the block's
+// pool. Only members of the same group may share its registers.
+//
 // # Status
 //
 // A status is read-only. It can use a ReadOnly or ReadWrite gap, but never a

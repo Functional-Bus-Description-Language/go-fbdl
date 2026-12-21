@@ -7,16 +7,6 @@ import (
 )
 
 func regConfig(cfg *fn.Config, addr int64, gp *gap.Pool) int64 {
-	policy := gapPolicy{required: gap.ReadWrite, remaining: gap.ReadOnly}
-	if cfg.ReadValue != "" {
-		// An unrelated read consumes the first read and a write changes the config.
-		policy = gapPolicy{}
-	}
-
-	if cfg.IsArray {
-		cfg.Access, addr = policy.array(addr, cfg.Count, cfg.Width, gp)
-	} else {
-		cfg.Access, addr = policy.single(addr, cfg.Width, gp)
-	}
+	cfg.Access, addr = regWritable(cfg.Func, cfg.Width, cfg.ReadValue, addr, gp)
 	return addr
 }
