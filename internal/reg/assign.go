@@ -8,18 +8,13 @@ import (
 	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/types"
 )
 
-func assignGlobalAccessAddresses(blk *fn.Block, baseAddr int64) {
+// assignBlockAddrSpaces places blk at offset within one instance of its parent.
+func assignBlockAddrSpaces(blk *fn.Block, offset int64) {
+	size := blk.Sizes.Aligned
 	if blk.IsArray {
-		blk.AddrSpace = types.SingleRange{
-			Start: baseAddr,
-			End:   baseAddr + blk.Count*blk.Sizes.Aligned - 1,
-		}
-	} else {
-		blk.AddrSpace = types.SingleRange{
-			Start: baseAddr,
-			End:   baseAddr + blk.Sizes.Aligned - 1,
-		}
+		size *= blk.Count
 	}
+	blk.AddrSpace = types.SingleRange{Start: offset, End: offset + size - 1}
 
 	if len(blk.Subblocks) == 0 {
 		return
@@ -46,11 +41,11 @@ func assignGlobalAccessAddresses(blk *fn.Block, baseAddr int64) {
 	}
 	sort.Slice(blk.Subblocks, sortFunc)
 
-	subblockBaseAddr := blk.AddrSpace.End + 1
-	// Iterate subblocks in decreasing size order.
+	// Pack subblocks from the end of one instance, largest first.
+	subblockOffset := blk.Sizes.Aligned
 	for i := len(blk.Subblocks) - 1; i >= 0; i-- {
 		sb := blk.Subblocks[i]
-		subblockBaseAddr -= sb.Count * sb.Sizes.Aligned
-		assignGlobalAccessAddresses(sb, subblockBaseAddr)
+		subblockOffset -= sb.Count * sb.Sizes.Aligned
+		assignBlockAddrSpaces(sb, subblockOffset)
 	}
 }

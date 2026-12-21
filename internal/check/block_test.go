@@ -17,6 +17,7 @@ func TestBlockAddressSpaces(t *testing.T) {
 			name: "block array overlaps a sibling at its last address",
 			bus: fn.Block{
 				Func:      fn.Func{Name: "main"},
+				Sizes:     types.Sizes{Aligned: 32},
 				AddrSpace: types.SingleRange{Start: 0, End: 31},
 				Subblocks: []*fn.Block{
 					{Func: fn.Func{Name: "other"}, AddrSpace: types.SingleRange{Start: 11, End: 14}},
@@ -34,33 +35,37 @@ func TestBlockAddressSpaces(t *testing.T) {
 			name: "nested siblings sharing their start address",
 			bus: fn.Block{
 				Func:      fn.Func{Name: "main"},
+				Sizes:     types.Sizes{Aligned: 32},
 				AddrSpace: types.SingleRange{Start: 0, End: 31},
 				Subblocks: []*fn.Block{{
 					Func:      fn.Func{Name: "bridge"},
+					Sizes:     types.Sizes{Aligned: 16},
 					AddrSpace: types.SingleRange{Start: 8, End: 23},
 					Subblocks: []*fn.Block{
-						{Func: fn.Func{Name: "left"}, AddrSpace: types.SingleRange{Start: 9, End: 20}},
-						{Func: fn.Func{Name: "right"}, AddrSpace: types.SingleRange{Start: 9, End: 12}},
+						{Func: fn.Func{Name: "left"}, AddrSpace: types.SingleRange{Start: 1, End: 12}},
+						{Func: fn.Func{Name: "right"}, AddrSpace: types.SingleRange{Start: 1, End: 4}},
 					},
 				}},
 			},
-			wantErr: `address spaces of 'main.bridge.right' (9:12) and 'main.bridge.left' (9:20) overlap`,
+			wantErr: `address spaces of 'main.bridge.right' (1:4) and 'main.bridge.left' (1:12) overlap`,
 		},
 		{
-			name: "nested block extends beyond its parent",
+			name: "nested block extends into the next parent instance",
 			bus: fn.Block{
 				Func:      fn.Func{Name: "main"},
+				Sizes:     types.Sizes{Aligned: 32},
 				AddrSpace: types.SingleRange{Start: 0, End: 31},
 				Subblocks: []*fn.Block{{
-					Func:      fn.Func{Name: "bridge"},
-					AddrSpace: types.SingleRange{Start: 8, End: 23},
+					Func:      fn.Func{Name: "bridge", IsArray: true, Count: 2},
+					Sizes:     types.Sizes{Aligned: 8},
+					AddrSpace: types.SingleRange{Start: 4, End: 19},
 					Subblocks: []*fn.Block{{
 						Func:      fn.Func{Name: "child"},
-						AddrSpace: types.SingleRange{Start: 20, End: 24},
+						AddrSpace: types.SingleRange{Start: 6, End: 8},
 					}},
 				}},
 			},
-			wantErr: `'main.bridge.child' address space (20:24) is outside parent block 'main.bridge' (8:23)`,
+			wantErr: `'main.bridge.child' address space (6:8) is outside parent block 'main.bridge' (0:7)`,
 		},
 	}
 

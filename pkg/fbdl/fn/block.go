@@ -17,7 +17,11 @@ type Block struct {
 	Reset   string
 	Width   int64
 
-	Sizes     types.Sizes
+	Sizes types.Sizes
+
+	// AddrSpace is the inclusive range of register offsets within one instance
+	// of the immediate parent. It covers all elements of a block array.
+	// The main bus starts at zero.
 	AddrSpace types.SingleRange
 
 	Consts cnst.Container
@@ -36,10 +40,20 @@ type Block struct {
 
 func (blk Block) Type() string { return "block" }
 
-// StartAddr returns block start address.
-// In case of array of blocks it returns the start address of the first block.
+// StartAddr returns the offset of the first instance within its parent.
 func (blk *Block) StartAddr() int64 {
 	return blk.AddrSpace.Start
+}
+
+// InstanceBaseAddr returns the global base address of the selected instance.
+// Pass the parent instance's global base address, or zero for the main bus.
+// It panics if index is outside [0, Count). Use index zero for a single block.
+func (blk *Block) InstanceBaseAddr(parentBaseAddr, index int64) int64 {
+	if index < 0 || index >= blk.Count {
+		panic("block instance index out of range")
+	}
+
+	return parentBaseAddr + blk.StartAddr() + index*blk.Sizes.Aligned
 }
 
 func (blk *Block) HasFunctionality(name string) bool {

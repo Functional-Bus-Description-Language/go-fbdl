@@ -4,21 +4,23 @@ import (
 	"fmt"
 
 	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/fn"
+	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/types"
 )
 
-// Checks whether blocks address spaces are within parent block address space and makes sure they do not overlap.
+// Each subblock must fit within one parent instance and be disjoint from its siblings.
 func checkBlockAddrSpaces(bus *fn.Block) error {
 	return checkSubblockAddrSpaces(bus, bus.Name)
 }
 
 func checkSubblockAddrSpaces(blk *fn.Block, path string) error {
+	localSpace := types.SingleRange{Start: 0, End: blk.Sizes.Aligned - 1}
 	for i, subblk := range blk.Subblocks {
 		subpath := path + "." + subblk.Name
 		if subblk.AddrSpace.Start <= subblk.AddrSpace.End {
-			if !subblk.AddrSpace.IsWithin(blk.AddrSpace) {
+			if !subblk.AddrSpace.IsWithin(localSpace) {
 				return fmt.Errorf(
 					"'%s' address space (%s) is outside parent block '%s' (%s)",
-					subpath, subblk.AddrSpace, path, blk.AddrSpace,
+					subpath, subblk.AddrSpace, path, localSpace,
 				)
 			}
 

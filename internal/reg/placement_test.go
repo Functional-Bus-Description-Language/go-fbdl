@@ -6,8 +6,72 @@ import (
 	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/fn"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/types"
 
+	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/check"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/gap"
 )
+
+func TestNestedBlockAddresses(t *testing.T) {
+	status := &fn.Status{Width: 32}
+	channels := &fn.Block{
+		Func:     fn.Func{Name: "channels", IsArray: true, Count: 2},
+		Configs:  []*fn.Config{{Width: 32}},
+		Statuses: []*fn.Status{status},
+	}
+	leaf := &fn.Block{
+		Func:    fn.Func{Name: "leaf", Count: 1},
+		Configs: []*fn.Config{{Width: 32}},
+	}
+	aux := &fn.Block{
+		Func:      fn.Func{Name: "aux", Count: 1},
+		Configs:   []*fn.Config{{Width: 32}},
+		Subblocks: []*fn.Block{leaf},
+	}
+	modules := &fn.Block{
+		Func:      fn.Func{Name: "modules", IsArray: true, Count: 3},
+		Configs:   []*fn.Config{{Width: 32}},
+		Subblocks: []*fn.Block{channels, aux},
+	}
+	bus := fn.Block{
+		Func:      fn.Func{Name: "main", Count: 1},
+		Width:     32,
+		Subblocks: []*fn.Block{modules},
+	}
+
+	Registerify(&bus, false)
+	if err := check.Bus(&bus); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, test := range []struct {
+		block *fn.Block
+		want  types.SingleRange
+	}{
+		{&bus, types.SingleRange{Start: 0, End: 31}},
+		{modules, types.SingleRange{Start: 8, End: 31}},
+		{aux, types.SingleRange{Start: 2, End: 3}},
+		{leaf, types.SingleRange{Start: 1, End: 1}},
+		{channels, types.SingleRange{Start: 4, End: 7}},
+	} {
+		if got := test.block.AddrSpace; got != test.want {
+			t.Errorf("%s address space = %s, want %s", test.block.Name, got, test.want)
+		}
+	}
+
+	base := bus.InstanceBaseAddr(0, 0)
+	for i, want := range [][2]int64{{13, 15}, {21, 23}, {29, 31}} {
+		moduleBase := modules.InstanceBaseAddr(base, int64(i))
+		auxBase := aux.InstanceBaseAddr(moduleBase, 0)
+		if got, want := leaf.InstanceBaseAddr(auxBase, 0), moduleBase+3; got != want {
+			t.Errorf("modules[%d].aux.leaf address = %d, want %d", i, got, want)
+		}
+		for j, addr := range want {
+			channelBase := channels.InstanceBaseAddr(moduleBase, int64(j))
+			if got := channelBase + status.Access.StartAddr; got != addr {
+				t.Errorf("modules[%d].channels[%d] status address = %d, want %d", i, j, got, addr)
+			}
+		}
+	}
+}
 
 func TestRegisterificationOrder(t *testing.T) {
 	array := fn.Func{IsArray: true, Count: 2}

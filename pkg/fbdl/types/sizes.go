@@ -1,8 +1,8 @@
 package types
 
-// Block address space size.
+// Sizes describes the address space of one block instance, in registers.
 //
-// The actual address space size of a given block equals the value of the Aligned field.
+// For a block array, Aligned is the stride between consecutive instances.
 //
 // The OwnAligned might be useful, for example, for device tree source generation.
 type Sizes struct {

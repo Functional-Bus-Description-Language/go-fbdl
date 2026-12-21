@@ -43,8 +43,7 @@ func Registerify(bus *fn.Block, addTimestamp bool) {
 
 	bus.Sizes = alignBlockSizes(sizes, bus.Align)
 
-	// Base address property is not yet supported, so it starts from 0.
-	assignGlobalAccessAddresses(bus, 0)
+	assignBlockAddrSpaces(bus, 0)
 
 	if bus.HasFunctionality("ID") {
 		log.Fatalf("'ID' is reserved functionality name in main bus")
