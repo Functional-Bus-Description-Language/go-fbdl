@@ -55,7 +55,7 @@ func Registerify(bus *fn.Block, addTimestamp bool) {
 		hash = hash & ((1 << busWidth) - 1)
 	}
 	// Ignore error, the value has been trimmed to the proper width.
-	id.InitValue, _ = types.BitStrFromInt(types.Int(hash), busWidth)
+	id.InitValue, _ = types.BitStrFromInt(types.Int(hash), id.Width)
 	bus.Statics = append(bus.Statics, id)
 
 	if addTimestamp {
@@ -63,7 +63,7 @@ func Registerify(bus *fn.Block, addTimestamp bool) {
 			log.Fatalf("'TIMESTAMP' is reserved functionality name in main bus")
 		}
 		ts := timestamp()
-		ts.Access = types.MakeSingleAccess(timestampAddr, 0, busWidth)
+		ts.Access = types.MakeSingleAccess(timestampAddr, 0, ts.Width)
 		bus.Statics = append(bus.Statics, ts)
 	}
 }
