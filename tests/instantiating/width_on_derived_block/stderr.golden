@@ -1,0 +1,6 @@
+error: invalid property 'width' for block functionality
+valid properties for block are: 'align', 'masters', 'reset'
+bus.fbd +6:5
+   |
+ 6 |     width = 16
+   |     ^^^^^

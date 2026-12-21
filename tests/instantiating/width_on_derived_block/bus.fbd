@@ -1,0 +1,6 @@
+type device block
+  c config
+
+main bus
+  d device
+    width = 16

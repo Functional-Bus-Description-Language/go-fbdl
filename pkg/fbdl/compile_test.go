@@ -6,6 +6,43 @@ import (
 	"testing"
 )
 
+func TestCompileSubblockWidth(t *testing.T) {
+	tests := []struct {
+		bus   string
+		width int64
+	}{
+		{"main bus", 32},
+		{"main bus\n  width = 8", 8},
+		{"type wide(w=16) bus\n  width = w\n\nmain wide(64)", 64},
+	}
+
+	for _, test := range tests {
+		source := test.bus + `
+  devices [2]block
+    c config
+    child block
+      s status
+`
+		path := filepath.Join(t.TempDir(), "bus.fbd")
+		if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+			t.Fatal(err)
+		}
+		bus, _, err := Compile(path, "main", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		devices := bus.Subblocks[0]
+		child := devices.Subblocks[0]
+		if devices.Width != test.width || child.Width != test.width {
+			t.Errorf("block widths = %d and %d, want %d", devices.Width, child.Width, test.width)
+		}
+		if devices.Configs[0].Access.RegWidth != test.width || child.Statuses[0].Access.RegWidth != test.width {
+			t.Errorf("expected %d-bit registers in both blocks", test.width)
+		}
+	}
+}
+
 func TestCompileReservedNames(t *testing.T) {
 	const idErr = "'ID' is reserved functionality name in main bus"
 	const timestampErr = "'TIMESTAMP' is reserved functionality name in main bus"

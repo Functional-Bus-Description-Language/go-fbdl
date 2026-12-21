@@ -27,13 +27,14 @@ func insBlock(typeChain []parser.Functionality) (*fn.Block, error) {
 	blk := fn.Block{}
 	blk.Func = f
 
+	baseType := typeChain[0].Type()
 	tci := typeChainIter(typeChain)
 	for {
 		typ, ok := tci()
 		if !ok {
 			break
 		}
-		err := applyBlockType(&blk, typ)
+		err := applyBlockType(&blk, typ, baseType)
 		if err != nil {
 			return nil, err
 		}
@@ -44,10 +45,10 @@ func insBlock(typeChain []parser.Functionality) (*fn.Block, error) {
 	return &blk, nil
 }
 
-func applyBlockType(blk *fn.Block, typ parser.Functionality) error {
+func applyBlockType(blk *fn.Block, typ parser.Functionality, baseType string) error {
 	for _, p := range typ.Props() {
-		if err := util.IsValidProperty(p.Name, "bus"); err != nil {
-			return err
+		if err := util.IsValidProperty(p.Name, baseType); err != nil {
+			return parser.NewError(token.Error{Msg: err.Error(), Toks: []token.Token{p.NameTok}}, typ.File())
 		}
 		if err := checkProp(p); err != nil {
 			return err
@@ -133,7 +134,7 @@ func fillBlockProps(blk *fn.Block) {
 		blk.Masters = 1
 	}
 	if blk.Width == 0 {
-		blk.Width = 32
+		blk.Width = busWidth
 	}
 }
 

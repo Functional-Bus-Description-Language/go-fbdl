@@ -19,17 +19,27 @@ const dfltBusWidth int64 = 32
 var busWidth int64
 
 func setBusWidth(main *parser.Inst) error {
-	prop, ok := main.Props().Get("width")
-	if !ok {
-		busWidth = dfltBusWidth
-		return nil
+	// Resolve the width before instantiating any of the bus's children.
+	chain := resolveToBaseType(main)
+	for i, typ := range chain {
+		if prop, ok := typ.Props().Get("width"); ok {
+			if i+1 < len(chain) {
+				defer typ.SetResolvedArgs(typ.ResolvedArgs())
+				typ.SetResolvedArgs(chain[i+1].ResolvedArgs())
+			}
+			return evalBusWidth(typ, prop)
+		}
 	}
+	busWidth = dfltBusWidth
+	return nil
+}
 
+func evalBusWidth(typ parser.Functionality, prop parser.Prop) error {
 	v, err := prop.Value.Eval()
 	if err != nil {
 		return fmt.Errorf(
 			"%s:%s: cannot evaluate main bus 'width' property",
-			main.File().Path, prop.Loc(),
+			typ.File().Path, prop.Loc(),
 		)
 	}
 
@@ -38,7 +48,7 @@ func setBusWidth(main *parser.Inst) error {
 	} else {
 		return fmt.Errorf(
 			"%s:%s: main bus 'width' property must be of integer type, current type %s",
-			main.File().Path, prop.Loc(), v.Type(),
+			typ.File().Path, prop.Loc(), v.Type(),
 		)
 	}
 
@@ -54,12 +64,12 @@ func Instantiate(packages parser.Packages, mainName string) (*fn.Block, map[stri
 	}
 	log.Printf("debug: instantiating '%s' as the main bus", mainName)
 
-	err = setBusWidth(main)
+	err = resolveArgLists(packages)
 	if err != nil {
 		log.Fatalf("%v", err)
 	}
 
-	err = resolveArgLists(packages)
+	err = setBusWidth(main)
 	if err != nil {
 		log.Fatalf("%v", err)
 	}
