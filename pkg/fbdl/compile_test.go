@@ -6,6 +6,17 @@ import (
 	"testing"
 )
 
+func TestCompileWhileBusy(t *testing.T) {
+	// Hold the lock to simulate an active compilation without relying on timing.
+	compileMu.Lock()
+	defer compileMu.Unlock()
+
+	bus, pkgs, err := Compile("other.fbd", "other", false)
+	if err != ErrCompileInProgress || bus != nil || pkgs != nil {
+		t.Errorf("Compile() = (%v, %v, %v), want (nil, nil, %v)", bus, pkgs, err, ErrCompileInProgress)
+	}
+}
+
 func TestCompileSubblockWidth(t *testing.T) {
 	tests := []struct {
 		bus   string
