@@ -23,6 +23,9 @@ func TestSingleRangeWidth(t *testing.T) {
 		{SingleRange{Start: 0, End: 16}, 5},
 		{SingleRange{Start: 130, End: 255}, 8},
 		{SingleRange{Start: 245, End: 256}, 9},
+		{SingleRange{Start: 0, End: 1<<53 - 1}, 53},
+		{SingleRange{Start: 0, End: 1 << 53}, 54},
+		{SingleRange{Start: 0, End: math.MaxInt64}, 63},
 	}
 
 	for i, test := range tests {

@@ -2,7 +2,7 @@ package util
 
 import (
 	"fmt"
-	"math"
+	"math/bits"
 )
 
 const RepoIssueUrl = "https://github.com/Functional-Bus-Description-Language/go-fbdl/issues"
@@ -98,8 +98,12 @@ func IsValidInnerType(it string, ot string) bool {
 	return false
 }
 
+// AlignToPowerOf2 rounds n up to a power of two, keeping empty blocks at size zero.
 func AlignToPowerOf2(n int64) int64 {
-	return int64(math.Pow(2, math.Ceil(math.Log2(float64(n)))))
+	if n == 0 {
+		return 0
+	}
+	return 1 << bits.Len64(uint64(n-1))
 }
 
 // Aligns n to multiple of m.

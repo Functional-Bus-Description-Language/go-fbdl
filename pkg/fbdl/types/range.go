@@ -3,7 +3,7 @@ package types
 import (
 	"cmp"
 	"fmt"
-	"math"
+	"math/bits"
 	"slices"
 	"strings"
 )
@@ -38,7 +38,7 @@ func (sr SingleRange) String() string {
 }
 
 func (sr SingleRange) BitWidth() int64 {
-	return int64(math.Ceil(math.Log2(float64(sr.End + 1))))
+	return int64(bits.Len64(uint64(sr.End)))
 }
 
 func (sr SingleRange) Overlaps(other Range) bool {
