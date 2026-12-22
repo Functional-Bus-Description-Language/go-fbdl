@@ -13,6 +13,12 @@ type gapPolicy struct {
 	remaining gap.Type
 }
 
+// Statics and statuses have the same register access requirements.
+func regReadOnly(field fn.Func, width, addr int64, gp *gap.Pool) (types.Access, int64) {
+	policy := gapPolicy{required: gap.ReadOnly, remaining: gap.ReadWrite}
+	return policy.place(field, width, addr, gp)
+}
+
 // Configs and masks have the same register access requirements.
 func regWritable(field fn.Func, width, addr int64, gp *gap.Pool) (types.Access, int64) {
 	policy := gapPolicy{required: gap.ReadWrite, remaining: gap.ReadOnly}

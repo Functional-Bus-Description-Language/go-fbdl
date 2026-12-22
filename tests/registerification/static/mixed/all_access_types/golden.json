@@ -1,0 +1,228 @@
+{
+  "Name": "main",
+  "Doc": "Exercise all static access types and reuse gaps left by arrays.",
+  "IsArray": false,
+  "Count": 1,
+  "Align": 0,
+  "Masters": 1,
+  "Reset": "",
+  "Width": 32,
+  "Sizes": {
+    "Own": 14,
+    "OwnAligned": 16,
+    "Cumulated": 14,
+    "Aligned": 16
+  },
+  "AddrSpace": {
+    "Start": 0,
+    "End": 15
+  },
+  "Consts": {
+    "Bools": null,
+    "BoolLists": null,
+    "Floats": null,
+    "Ints": null,
+    "IntLists": null,
+    "Strings": null
+  },
+  "Blackboxes": null,
+  "Configs": null,
+  "Groups": null,
+  "Irqs": null,
+  "Masks": null,
+  "Procs": null,
+  "Statics": [
+    {
+      "Name": "wide_items",
+      "Doc": "",
+      "IsArray": true,
+      "Count": 2,
+      "InitValue": "x\"000000000001\"",
+      "Width": 48,
+      "Access": {
+        "Type": "ArrayOneInNRegs",
+        "RegCount": 4,
+        "RegWidth": 32,
+        "ItemCount": 2,
+        "ItemWidth": 48,
+        "StartAddr": 1,
+        "EndAddr": 4,
+        "StartBit": 0,
+        "EndBit": 15,
+        "StartRegWidth": 32,
+        "EndRegWidth": 16
+      }
+    },
+    {
+      "Name": "one_per_reg",
+      "Doc": "",
+      "IsArray": true,
+      "Count": 3,
+      "InitValue": "x\"000002\"",
+      "Width": 24,
+      "Access": {
+        "Type": "ArrayOneInReg",
+        "RegCount": 3,
+        "RegWidth": 32,
+        "ItemCount": 3,
+        "ItemWidth": 24,
+        "StartAddr": 5,
+        "EndAddr": 7,
+        "StartBit": 0,
+        "EndBit": 23,
+        "StartRegWidth": 24,
+        "EndRegWidth": 24
+      }
+    },
+    {
+      "Name": "packed",
+      "Doc": "",
+      "IsArray": true,
+      "Count": 4,
+      "InitValue": "x\"0003\"",
+      "Width": 16,
+      "Access": {
+        "Type": "ArrayNInReg",
+        "RegCount": 2,
+        "RegWidth": 32,
+        "ItemCount": 4,
+        "ItemWidth": 16,
+        "StartAddr": 8,
+        "EndAddr": 9,
+        "StartBit": 0,
+        "EndBit": 31,
+        "StartRegWidth": 32,
+        "EndRegWidth": 32
+      }
+    },
+    {
+      "Name": "partial_end",
+      "Doc": "",
+      "IsArray": true,
+      "Count": 5,
+      "InitValue": "x\"004\"",
+      "Width": 12,
+      "Access": {
+        "Type": "ArrayNInRegMInEndReg",
+        "RegCount": 3,
+        "RegWidth": 32,
+        "ItemCount": 5,
+        "ItemWidth": 12,
+        "StartAddr": 10,
+        "EndAddr": 12,
+        "StartBit": 0,
+        "EndBit": 11,
+        "StartRegWidth": 24,
+        "EndRegWidth": 12
+      }
+    },
+    {
+      "Name": "in_array_gap",
+      "Doc": "",
+      "IsArray": true,
+      "Count": 3,
+      "InitValue": "x\"05\"",
+      "Width": 8,
+      "Access": {
+        "Type": "ArrayOneInReg",
+        "RegCount": 3,
+        "RegWidth": 32,
+        "ItemCount": 3,
+        "ItemWidth": 8,
+        "StartAddr": 5,
+        "EndAddr": 7,
+        "StartBit": 24,
+        "EndBit": 31,
+        "StartRegWidth": 8,
+        "EndRegWidth": 8
+      }
+    },
+    {
+      "Name": "one_reg",
+      "Doc": "",
+      "IsArray": true,
+      "Count": 2,
+      "InitValue": "o\"06\"",
+      "Width": 6,
+      "Access": {
+        "Type": "ArrayOneReg",
+        "RegCount": 1,
+        "RegWidth": 32,
+        "ItemCount": 2,
+        "ItemWidth": 6,
+        "StartAddr": 2,
+        "EndAddr": 2,
+        "StartBit": 16,
+        "EndBit": 27,
+        "StartRegWidth": 12,
+        "EndRegWidth": 12
+      }
+    },
+    {
+      "Name": "wide_single",
+      "Doc": "",
+      "IsArray": false,
+      "Count": 1,
+      "InitValue": "x\"0000000007\"",
+      "Width": 40,
+      "Access": {
+        "Type": "SingleNRegs",
+        "RegCount": 2,
+        "RegWidth": 32,
+        "ItemCount": 1,
+        "ItemWidth": 40,
+        "StartAddr": 12,
+        "EndAddr": 13,
+        "StartBit": 12,
+        "EndBit": 19,
+        "StartRegWidth": 20,
+        "EndRegWidth": 20
+      }
+    },
+    {
+      "Name": "single",
+      "Doc": "",
+      "IsArray": false,
+      "Count": 1,
+      "InitValue": "x\"0008\"",
+      "Width": 16,
+      "Access": {
+        "Type": "SingleOneReg",
+        "RegCount": 1,
+        "RegWidth": 32,
+        "ItemCount": 1,
+        "ItemWidth": 16,
+        "StartAddr": 4,
+        "EndAddr": 4,
+        "StartBit": 16,
+        "EndBit": 31,
+        "StartRegWidth": 16,
+        "EndRegWidth": 16
+      }
+    },
+    {
+      "Name": "ID",
+      "Doc": "Bus identifier.",
+      "IsArray": false,
+      "Count": 1,
+      "InitValue": "x\"ead2f4d3\"",
+      "Width": 32,
+      "Access": {
+        "Type": "SingleOneReg",
+        "RegCount": 1,
+        "RegWidth": 32,
+        "ItemCount": 1,
+        "ItemWidth": 32,
+        "StartAddr": 0,
+        "EndAddr": 0,
+        "StartBit": 0,
+        "EndBit": 31,
+        "StartRegWidth": 32,
+        "EndRegWidth": 32
+      }
+    }
+  ],
+  "Statuses": null,
+  "Streams": null,
+  "Subblocks": null
+}

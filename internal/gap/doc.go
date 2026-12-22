@@ -55,6 +55,17 @@
 // a 32-bit register with a 16-bit static, leaving four bits for a status.
 // Registers outside the mask retain their original gaps.
 //
+// # Static
+//
+// A static is read-only and follows the same gap rules as a status for
+// both singles and arrays. It can safely occupy a ReadOnly or ReadWrite
+// gap. Any remainder retains the original gap type. Unused bits in a new
+// register form a ReadWrite gap because writes cannot change the static.
+//
+// For example, an array of three 24-bit statics on a 32-bit bus leaves
+// an 8-bit [Array] gap across three registers. A second array of three
+// 8-bit statics can fill that gap without allocating another register.
+//
 // # Status
 //
 // A status is read-only. It can use a ReadOnly or ReadWrite gap, but never a
