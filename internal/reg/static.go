@@ -21,15 +21,11 @@ func regStaticSingle(st *fn.Static, addr int64, gp *gap.Pool) int64 {
 	addr += acs.RegCount
 
 	if acs.EndBit < busWidth-1 {
-		gapType := gap.ReadWrite
-		if st.ReadValue != "" {
-			gapType = gap.WriteOnly
-		}
 		gp.Add(gap.Single{
 			Addr:     acs.EndAddr,
 			StartBit: acs.EndBit + 1,
 			EndBit:   busWidth - 1,
-			Type:     gapType,
+			Type:     gap.ReadWrite,
 		})
 	}
 

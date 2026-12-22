@@ -180,7 +180,7 @@ func TestArrayGaps(t *testing.T) {
 			array := fn.Func{IsArray: true, Count: test.want.ItemCount}
 			var statusPool gap.Pool
 			st := &fn.Status{Func: array, Width: test.want.ItemWidth}
-			next := regStatusArray(st, 1, &statusPool)
+			next := regStatus(st, 1, &statusPool)
 			if st.Access != test.want || next != test.want.EndAddr+1 {
 				t.Fatalf("status access = %+v, next = %d, want %+v, next = %d", st.Access, next, test.want, test.want.EndAddr+1)
 			}
@@ -206,14 +206,10 @@ func TestArrayGaps(t *testing.T) {
 }
 
 func TestMaskPlacement(t *testing.T) {
-	// Register 1 has a write-only gap. Register 2 has a read-write gap.
 	// The config needs a fresh register and leaves a read-only gap.
 	bus := fn.Block{
-		Width: 32,
-		Statics: []*fn.Static{
-			{Width: 20, ReadValue: `x"00000"`},
-			{Width: 16},
-		},
+		Width:   32,
+		Statics: []*fn.Static{{Width: 16}},
 		Configs: []*fn.Config{{Width: 20}},
 		Masks: []*fn.Mask{
 			{Width: 12, Atomic: true},
@@ -235,11 +231,11 @@ func TestMaskPlacement(t *testing.T) {
 		name      string
 		got, want types.Access
 	}{
-		{"config", bus.Configs[0].Access, types.MakeSingleAccess(3, 0, 20)},
-		{"mask in static gap", bus.Masks[0].Access, types.MakeSingleAccess(2, 16, 12)},
-		{"independent mask", bus.Masks[1].Access, types.MakeSingleAccess(4, 0, 4)},
-		{"status in mask gap", bus.Statuses[0].Access, types.MakeSingleAccess(2, 28, 4)},
-		{"explicit IRQ clear", bus.Irqs[0].Access, types.MakeSingleAccess(5, 0, 1)},
+		{"config", bus.Configs[0].Access, types.MakeSingleAccess(2, 0, 20)},
+		{"mask in static gap", bus.Masks[0].Access, types.MakeSingleAccess(1, 16, 12)},
+		{"independent mask", bus.Masks[1].Access, types.MakeSingleAccess(3, 0, 4)},
+		{"status in mask gap", bus.Statuses[0].Access, types.MakeSingleAccess(1, 28, 4)},
+		{"explicit IRQ clear", bus.Irqs[0].Access, types.MakeSingleAccess(4, 0, 1)},
 	}
 	for _, test := range tests {
 		if test.got != test.want {

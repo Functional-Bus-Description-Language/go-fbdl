@@ -7,10 +7,8 @@ import (
 type Static struct {
 	Func
 
-	InitValue  types.BitStr
-	ReadValue  types.BitStr
-	ResetValue types.BitStr
-	Width      int64
+	InitValue types.BitStr
+	Width     int64
 
 	Access types.Access
 }

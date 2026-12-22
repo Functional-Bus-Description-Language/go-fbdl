@@ -7,6 +7,6 @@ import (
 )
 
 func regMask(mask *fn.Mask, addr int64, gp *gap.Pool) int64 {
-	mask.Access, addr = regWritable(mask.Func, mask.Width, mask.ReadValue, addr, gp)
+	mask.Access, addr = regWritable(mask.Func, mask.Width, addr, gp)
 	return addr
 }

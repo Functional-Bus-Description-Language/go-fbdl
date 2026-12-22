@@ -133,7 +133,6 @@ type (
 	OutTrigger       struct{ span }
 	Range            struct{ span }
 	ReadLatency      struct{ span }
-	ReadValue        struct{ span }
 	Reset            struct{ span }
 	ResetValue       struct{ span }
 	Size             struct{ span }
@@ -434,17 +433,6 @@ func (r ReadLatency) Split() []Token {
 		Ident{span{r.start, r.start + 4}},
 		Sub{span{r.start + 4, r.start + 5}},
 		Ident{span{r.start + 5, r.end}},
-	}
-}
-
-func (rv ReadValue) Name() string { return "'read-value'" }
-func (rv ReadValue) property()    {}
-
-func (rv ReadValue) Split() []Token {
-	return []Token{
-		Ident{span{rv.start, rv.start + 4}},
-		Sub{span{rv.start + 4, rv.start + 5}},
-		Ident{span{rv.start + 5, rv.end}},
 	}
 }
 

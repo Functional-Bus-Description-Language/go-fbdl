@@ -989,6 +989,10 @@ func TestParseSubtractionWords(t *testing.T) {
 			[]Token{Config{span{0, 6}}, Sub{span{6, 7}}, Width{span{7, 12}}, Eof{span{12, 12}}},
 		},
 		{
+			"read-value",
+			[]Token{Ident{span{0, 4}}, Sub{span{4, 5}}, Ident{span{5, 10}}, Eof{span{10, 10}}},
+		},
+		{
 			"true-pkg.value-false",
 			[]Token{Bool{span{0, 4}}, Sub{span{4, 5}}, QualIdent{span{5, 14}}, Sub{span{14, 15}}, Bool{span{15, 20}}, Eof{span{20, 20}}},
 		},

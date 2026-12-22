@@ -37,9 +37,7 @@
       "Doc": "Bus identifier.",
       "IsArray": false,
       "Count": 1,
-      "InitValue": "x\"4c695912\"",
-      "ReadValue": "",
-      "ResetValue": "",
+      "InitValue": "x\"db8243ce\"",
       "Width": 32,
       "Access": {
         "Type": "SingleOneReg",
@@ -63,7 +61,6 @@
       "IsArray": false,
       "Count": 1,
       "Atomic": true,
-      "ReadValue": "",
       "Width": 4,
       "Access": {
         "Type": "SingleOneReg",
@@ -85,7 +82,6 @@
       "IsArray": false,
       "Count": 1,
       "Atomic": true,
-      "ReadValue": "",
       "Width": 16,
       "Access": {
         "Type": "SingleOneReg",
@@ -107,7 +103,6 @@
       "IsArray": false,
       "Count": 1,
       "Atomic": true,
-      "ReadValue": "",
       "Width": 3,
       "Access": {
         "Type": "SingleOneReg",
@@ -129,7 +124,6 @@
       "IsArray": false,
       "Count": 1,
       "Atomic": true,
-      "ReadValue": "",
       "Width": 9,
       "Access": {
         "Type": "SingleOneReg",

@@ -17,7 +17,6 @@ func Bus(bus *fn.Block) error {
 	checks := []func(*fn.Block) error{
 		checkBlockAccesses,
 		checkOutEdgeIRQAccesses,
-		checkStaticReadValues,
 	}
 
 	blocks := []*fn.Block{bus}

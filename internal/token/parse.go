@@ -1028,8 +1028,6 @@ func parseHyphenProp(ctx *context, word []byte) ([]Token, error) {
 		return []Token{OutTrigger{s}}, nil
 	case "read-latency":
 		return []Token{ReadLatency{s}}, nil
-	case "read-value":
-		return []Token{ReadValue{s}}, nil
 	case "reset-value":
 		return []Token{ResetValue{s}}, nil
 	}

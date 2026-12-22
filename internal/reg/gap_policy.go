@@ -7,24 +7,23 @@ import (
 )
 
 // A gapPolicy specifies which accesses a field needs and which it leaves
-// available to other fields. A zero value in either direction forbids sharing.
+// available to other fields.
 type gapPolicy struct {
 	required  gap.Type
 	remaining gap.Type
 }
 
 // Configs and masks have the same register access requirements.
-func regWritable(field fn.Func, width int64, readValue types.BitStr, addr int64, gp *gap.Pool) (types.Access, int64) {
+func regWritable(field fn.Func, width, addr int64, gp *gap.Pool) (types.Access, int64) {
 	policy := gapPolicy{required: gap.ReadWrite, remaining: gap.ReadOnly}
-	if readValue != "" {
-		// An unrelated read would consume the first read.
-		policy = gapPolicy{}
-	}
+	return policy.place(field, width, addr, gp)
+}
 
+func (p gapPolicy) place(field fn.Func, width, addr int64, gp *gap.Pool) (types.Access, int64) {
 	if field.IsArray {
-		return policy.array(addr, field.Count, width, gp)
+		return p.array(addr, field.Count, width, gp)
 	}
-	return policy.single(addr, width, gp)
+	return p.single(addr, width, gp)
 }
 
 // takeBits reserves the low bits of a gap. Only accesses allowed by both
@@ -42,18 +41,16 @@ func (p gapPolicy) takeBits(gp *gap.Pool, width int64) (gap.Single, bool) {
 
 func (p gapPolicy) single(addr, width int64, gp *gap.Pool) (types.Access, int64) {
 	startAddr, startBit := addr, int64(0)
-	if p.required != 0 {
-		if width <= busWidth {
-			if g, ok := p.takeBits(gp, width); ok {
-				return types.MakeSingleOneRegAccess(g.Addr, g.StartBit, width), addr
-			}
-		} else {
-			// The first register must hold at least what the last register would
-			// hold at bit-zero alignment, or the access would span an extra register.
-			minWidth := (width-1)%busWidth + 1
-			if g, ok := gp.GetTrailingSingle(addr-1, busWidth-1, minWidth, p.required); ok {
-				startAddr, startBit = g.Addr, g.StartBit
-			}
+	if width <= busWidth {
+		if g, ok := p.takeBits(gp, width); ok {
+			return types.MakeSingleOneRegAccess(g.Addr, g.StartBit, width), addr
+		}
+	} else {
+		// The first register must hold at least what the last register would
+		// hold at bit-zero alignment, or the access would span an extra register.
+		minWidth := (width-1)%busWidth + 1
+		if g, ok := gp.GetTrailingSingle(addr-1, busWidth-1, minWidth, p.required); ok {
+			startAddr, startBit = g.Addr, g.StartBit
 		}
 	}
 
@@ -64,23 +61,21 @@ func (p gapPolicy) single(addr, width int64, gp *gap.Pool) (types.Access, int64)
 
 func (p gapPolicy) array(addr, count, width int64, gp *gap.Pool) (types.Access, int64) {
 	itemsPerReg := busWidth / width
-	if p.required != 0 {
-		if count <= itemsPerReg {
-			if g, ok := p.takeBits(gp, count*width); ok {
-				return types.MakeArrayOneRegAccess(count, g.Addr, g.StartBit, width), addr
-			}
+	if count <= itemsPerReg {
+		if g, ok := p.takeBits(gp, count*width); ok {
+			return types.MakeArrayOneRegAccess(count, g.Addr, g.StartBit, width), addr
 		}
-		// A repeated gap can fit one item per register even when a fresh
-		// allocation would pack several items together.
-		if g, ok := gp.GetArray(count, width, p.required); ok {
-			acs := types.MakeArrayOneInRegAccess(count, g.StartAddr, g.StartBit, width)
-			g.StartBit += width
-			g.Type &= p.remaining
-			if g.StartBit <= g.EndBit {
-				gp.Add(g)
-			}
-			return acs, addr
+	}
+	// A repeated gap can fit one item per register even when a fresh
+	// allocation would pack several items together.
+	if g, ok := gp.GetArray(count, width, p.required); ok {
+		acs := types.MakeArrayOneInRegAccess(count, g.StartAddr, g.StartBit, width)
+		g.StartBit += width
+		g.Type &= p.remaining
+		if g.StartBit <= g.EndBit {
+			gp.Add(g)
 		}
+		return acs, addr
 	}
 
 	var acs types.Access
@@ -90,7 +85,7 @@ func (p gapPolicy) array(addr, count, width int64, gp *gap.Pool) (types.Access, 
 		p.addGap(gp, addr, addr, acs.EndBit+1)
 	case itemsPerReg == 0:
 		acs = types.MakeArrayOneInNRegsAccess(count, addr, width)
-		if p.remaining != 0 && acs.EndBit < busWidth-1 {
+		if acs.EndBit < busWidth-1 {
 			stride := acs.RegCount / count
 			gp.AddSingles(gap.Single{
 				Addr:     addr + stride - 1,
@@ -115,7 +110,7 @@ func (p gapPolicy) array(addr, count, width int64, gp *gap.Pool) (types.Access, 
 
 // addGap records the unused high bits of freshly allocated registers.
 func (p gapPolicy) addGap(gp *gap.Pool, first, last, startBit int64) {
-	if p.remaining != 0 && startBit < busWidth {
+	if startBit < busWidth {
 		gp.Add(gap.Array{
 			StartAddr: first,
 			EndAddr:   last,

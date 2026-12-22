@@ -10,7 +10,6 @@ type Config struct {
 	Atomic     bool
 	InitValue  types.BitStr
 	Range      types.Range
-	ReadValue  types.BitStr
 	ResetValue types.BitStr
 	Width      int64
 

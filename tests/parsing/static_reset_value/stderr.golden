@@ -1,0 +1,6 @@
+error: invalid property 'reset-value' for static functionality
+valid properties for static are: 'init-value', 'width'
+bus.fbd +3:29
+   |
+ 3 |   s static; init-value = 1; reset-value = 0
+   |                             ^^^^^^^^^^^

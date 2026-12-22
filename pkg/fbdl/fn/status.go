@@ -7,9 +7,8 @@ import (
 type Status struct {
 	Func
 
-	Atomic    bool
-	ReadValue types.BitStr
-	Width     int64
+	Atomic bool
+	Width  int64
 
 	Access types.Access
 }

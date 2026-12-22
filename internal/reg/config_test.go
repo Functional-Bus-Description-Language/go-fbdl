@@ -127,59 +127,6 @@ func TestConfigAndMaskArrayReuse(t *testing.T) {
 	checkGaps(&maskPool)
 }
 
-func TestConfigAndMaskReadValue(t *testing.T) {
-	busWidth = 32
-	types.Init(busWidth)
-
-	tests := []types.Access{
-		types.MakeSingleAccess(4, 0, 8),
-		types.MakeSingleAccess(4, 0, 40),
-		types.MakeArrayOneRegAccess(3, 4, 0, 8),
-		types.MakeArrayOneInRegAccess(3, 4, 0, 20),
-		types.MakeArrayNInRegAccess(6, 4, 15),
-		types.MakeArrayNInRegMInEndRegAccess(5, 4, 15),
-		types.MakeArrayOneInNRegsAccess(3, 4, 40),
-	}
-	existing := gap.Array{StartAddr: 1, EndAddr: 3, StartBit: 8, EndBit: 31, Type: gap.ReadWrite}
-	checkGaps := func(t *testing.T, pool *gap.Pool) {
-		t.Helper()
-		if got, ok := pool.GetArray(3, 24, gap.ReadWrite); !ok || got != existing {
-			t.Errorf("original gap = %+v, want %+v", got, existing)
-		}
-		for _, required := range []gap.Type{gap.ReadOnly, gap.WriteOnly} {
-			if got, ok := pool.GetSingle(1, required); ok {
-				t.Errorf("unexpected gap next to field with read-value: %+v", got)
-			}
-		}
-	}
-
-	for _, want := range tests {
-		field := fn.Func{IsArray: want.ItemCount > 1, Count: want.ItemCount}
-
-		t.Run("config/"+want.Type, func(t *testing.T) {
-			var pool gap.Pool
-			pool.Add(existing)
-			cfg := &fn.Config{Func: field, Width: want.ItemWidth, ReadValue: `x"00"`}
-			next := regConfig(cfg, 4, &pool)
-			if cfg.Access != want || next != want.EndAddr+1 {
-				t.Fatalf("access = %+v, next = %d, want %+v, next = %d", cfg.Access, next, want, want.EndAddr+1)
-			}
-			checkGaps(t, &pool)
-		})
-
-		t.Run("mask/"+want.Type, func(t *testing.T) {
-			var pool gap.Pool
-			pool.Add(existing)
-			mask := &fn.Mask{Func: field, Width: want.ItemWidth, ReadValue: `x"00"`}
-			next := regMask(mask, 4, &pool)
-			if mask.Access != want || next != want.EndAddr+1 {
-				t.Fatalf("access = %+v, next = %d, want %+v, next = %d", mask.Access, next, want, want.EndAddr+1)
-			}
-			checkGaps(t, &pool)
-		})
-	}
-}
-
 func TestConfigPlacement(t *testing.T) {
 	// Config arrays precede status arrays even when reversing their order
 	// would save a register. Adding an IRQ must not change that decision.
@@ -209,23 +156,14 @@ func TestConfigPlacement(t *testing.T) {
 		}
 	}
 
-	// A single config can use a gap left by a status array unless it needs
-	// its own register to protect the first read.
-	for _, test := range []struct {
-		readValue types.BitStr
-		addr, bit int64
-	}{
-		{"", 1, 20},
-		{`x"00"`, 5, 0},
-	} {
-		st := &fn.Status{Func: fn.Func{IsArray: true, Count: 4}, Width: 20}
-		cfg := &fn.Config{Width: 8, Atomic: true, ReadValue: test.readValue}
-		bus := fn.Block{Width: 32, Statuses: []*fn.Status{st}, Configs: []*fn.Config{cfg}}
-		if err := Registerify(&bus, false); err != nil {
-			t.Fatal(err)
-		}
-		if want := types.MakeSingleAccess(test.addr, test.bit, 8); cfg.Access != want {
-			t.Errorf("config with read-value %q = %+v, want %+v", test.readValue, cfg.Access, want)
-		}
+	// A single config can use a gap left by a status array.
+	st := &fn.Status{Func: fn.Func{IsArray: true, Count: 4}, Width: 20}
+	cfg := &fn.Config{Width: 8, Atomic: true}
+	bus := fn.Block{Width: 32, Statuses: []*fn.Status{st}, Configs: []*fn.Config{cfg}}
+	if err := Registerify(&bus, false); err != nil {
+		t.Fatal(err)
+	}
+	if want := types.MakeSingleAccess(1, 20, 8); cfg.Access != want {
+		t.Errorf("config = %+v, want %+v", cfg.Access, want)
 	}
 }

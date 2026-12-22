@@ -1,0 +1,3 @@
+main bus
+  reset = "Sync"
+  s static; init-value = 1; reset-value = 0

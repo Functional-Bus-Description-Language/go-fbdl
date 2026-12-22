@@ -11,31 +11,33 @@ import (
 )
 
 func TestStatusGaps(t *testing.T) {
-	once := &fn.Status{Width: 24, Atomic: true, ReadValue: `x"000000"`}
-	regular := &fn.Status{Width: 8}
+	wide := &fn.Status{Width: 24, Atomic: true}
+	narrow := &fn.Status{Width: 4}
 	irq := &fn.Irq{OutTrigger: "Level", Clear: "Explicit"}
 	bus := fn.Block{
 		Width:    32,
 		Configs:  []*fn.Config{{Width: 8}},
-		Statics:  []*fn.Static{{Width: 24, ReadValue: `x"000000"`}},
-		Statuses: []*fn.Status{once, regular},
+		Statics:  []*fn.Static{{Width: 16}},
+		Statuses: []*fn.Status{wide, narrow},
 		Irqs:     []*fn.Irq{irq},
 	}
 
 	if err := Registerify(&bus, false); err != nil {
 		t.Fatal(err)
 	}
+	if err := check.Bus(&bus); err != nil {
+		t.Fatal(err)
+	}
 
-	// Reading the config would consume the first read of the 24-bit status.
-	if want := types.MakeSingleAccess(3, 0, 24); once.Access != want {
-		t.Errorf("status with read-value = %+v, want %+v", once.Access, want)
+	// The static and config leave eight read-only bits for the narrow status.
+	if want := types.MakeSingleAccess(1, 24, 4); narrow.Access != want {
+		t.Errorf("narrow status = %+v, want %+v", narrow.Access, want)
 	}
-	// Both eight-bit gaps are WriteOnly, so the regular status uses the config gap.
-	if want := types.MakeSingleAccess(2, 8, 8); regular.Access != want {
-		t.Errorf("regular status = %+v, want %+v", regular.Access, want)
+	if want := types.MakeSingleAccess(2, 0, 24); wide.Access != want {
+		t.Errorf("wide status = %+v, want %+v", wide.Access, want)
 	}
-	// The remaining config gap is still ReadOnly, so the IRQ needs a new register.
-	if want := types.MakeSingleAccess(4, 0, 1); irq.Access != want {
+	// The IRQ needs a writable gap, so it must share with the wide status.
+	if want := types.MakeSingleAccess(2, 24, 1); irq.Access != want {
 		t.Errorf("IRQ = %+v, want %+v", irq.Access, want)
 	}
 }
@@ -63,7 +65,7 @@ func TestStatusSingleNRegsGaps(t *testing.T) {
 			pool.Add(earlier)
 			pool.Add(last)
 			st := &fn.Status{Width: test.width}
-			next := regStatusSingle(st, 3, &pool)
+			next := regStatus(st, 3, &pool)
 			if st.Access != test.want || next != test.want.EndAddr+1 {
 				t.Fatalf("access = %+v, next = %d, want %+v, next = %d", st.Access, next, test.want, test.want.EndAddr+1)
 			}
@@ -115,25 +117,21 @@ func TestStatusArrayReuse(t *testing.T) {
 	}
 }
 
-func TestStatusArrayReadValue(t *testing.T) {
+func TestStatusArrayGaps(t *testing.T) {
 	busWidth = 32
 	types.Init(busWidth)
 
 	var pool gap.Pool
-	pool.Add(gap.Single{Addr: 1, StartBit: 8, EndBit: 31, Type: gap.ReadOnly})
-	once := &fn.Status{Func: fn.Func{IsArray: true, Count: 3}, Width: 8, ReadValue: `x"00"`}
-	regular := &fn.Status{Func: fn.Func{IsArray: true, Count: 2}, Width: 8}
+	write := gap.Single{Addr: 1, StartBit: 16, EndBit: 31, Type: gap.WriteOnly}
+	pool.Add(write)
+	pool.Add(gap.Single{Addr: 2, StartBit: 8, EndBit: 31, Type: gap.ReadOnly})
+	st := &fn.Status{Func: fn.Func{IsArray: true, Count: 2}, Width: 8}
 
-	next := regAtomicStatus(once, 2, &pool)
-	if want := types.MakeArrayOneRegAccess(3, 2, 0, 8); once.Access != want || next != 3 {
-		t.Fatalf("read-value access = %+v, next = %d, want %+v, next = 3", once.Access, next, want)
+	next := regStatus(st, 3, &pool)
+	if want := types.MakeArrayOneRegAccess(2, 2, 8, 8); st.Access != want || next != 3 {
+		t.Fatalf("access = %+v, next = %d, want %+v, next = 3", st.Access, next, want)
 	}
-	next = regNonAtomicStatus(regular, next, &pool)
-	if want := types.MakeArrayOneRegAccess(2, 1, 8, 8); regular.Access != want || next != 3 {
-		t.Fatalf("regular access = %+v, next = %d, want %+v, next = 3", regular.Access, next, want)
-	}
-	read := gap.Single{Addr: 1, StartBit: 24, EndBit: 31, Type: gap.ReadOnly}
-	write := gap.Single{Addr: 2, StartBit: 24, EndBit: 31, Type: gap.WriteOnly}
+	read := gap.Single{Addr: 2, StartBit: 24, EndBit: 31, Type: gap.ReadOnly}
 	if got, ok := pool.GetSingle(8, gap.ReadOnly); !ok || got != read {
 		t.Errorf("readable gap = %+v, want %+v", got, read)
 	}

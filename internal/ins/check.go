@@ -93,7 +93,7 @@ func checkProp(prop parser.Prop) error {
 				Toks: []token.Token{prop.NameTok},
 			}
 		}
-	case "enable-init-value", "enable-reset-value", "init-value", "read-value", "reset-value":
+	case "enable-init-value", "enable-reset-value", "init-value", "reset-value":
 		switch pv.(type) {
 		case types.Int, types.BitStr:
 			break

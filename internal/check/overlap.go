@@ -28,14 +28,10 @@ type writeControl struct {
 }
 
 type namedAccess struct {
-	name            string
-	access          types.Access
-	kind            accessKind
-	writeControl    *writeControl
-	group           *fn.Group
-	statusReadValue bool
-	param           bool
-	proc            *fn.Proc
+	name         string
+	access       types.Access
+	kind         accessKind
+	writeControl *writeControl
 }
 
 func checkBlockAccesses(block *fn.Block) error {
@@ -60,9 +56,6 @@ func checkBlockAccesses(block *fn.Block) error {
 					block.Name, left.name, block.Name, right.name, location,
 				)
 			}
-			if err := checkStatusReadValue(block.Name, &left, &right); err != nil {
-				return err
-			}
 			if err := checkStandaloneConfigOrMask(block.Name, &left, &right); err != nil {
 				return err
 			}
@@ -74,18 +67,11 @@ func checkBlockAccesses(block *fn.Block) error {
 
 func blockAccesses(block *fn.Block) []namedAccess {
 	var accesses []namedAccess
-	add := func(name string, access types.Access, kind accessKind) *namedAccess {
+	add := func(name string, access types.Access, kind accessKind) {
 		if access.RegCount <= 0 || access.ItemWidth <= 0 {
-			return nil
+			return
 		}
 		accesses = append(accesses, namedAccess{name: name, access: access, kind: kind})
-		return &accesses[len(accesses)-1]
-	}
-
-	addStatus := func(prefix string, status *fn.Status) {
-		if a := add(prefix+status.Name, status.Access, readOnly); a != nil {
-			a.statusReadValue = status.ReadValue != ""
-		}
 	}
 
 	addControl := func(name string, addr *int64, firstAccess int, kind accessKind) {
@@ -123,12 +109,9 @@ func blockAccesses(block *fn.Block) []namedAccess {
 		addControl(prefix+irq.Name+".clear", irq.ClearAddr, firstAccess, writable)
 	}
 
-	addParamsAndReturns := func(name string, params []*fn.Param, returns []*fn.Return, proc *fn.Proc) {
+	addParamsAndReturns := func(name string, params []*fn.Param, returns []*fn.Return) {
 		for _, param := range params {
-			if a := add(name+"."+param.Name, param.Access, writable); a != nil {
-				a.param = true
-				a.proc = proc
-			}
+			add(name+"."+param.Name, param.Access, writable)
 		}
 		for _, ret := range returns {
 			add(name+"."+ret.Name, ret.Access, readOnly)
@@ -146,7 +129,7 @@ func blockAccesses(block *fn.Block) []namedAccess {
 	}
 	for _, proc := range block.Procs {
 		firstAccess := len(accesses)
-		addParamsAndReturns(proc.Name, proc.Params, proc.Returns, proc)
+		addParamsAndReturns(proc.Name, proc.Params, proc.Returns)
 		addControl(proc.Name+".call", proc.CallAddr, firstAccess, writable)
 		addControl(proc.Name+".exit", proc.ExitAddr, firstAccess, readOnly)
 	}
@@ -154,11 +137,11 @@ func blockAccesses(block *fn.Block) []namedAccess {
 		add(static.Name, static.Access, readOnly)
 	}
 	for _, status := range block.Statuses {
-		addStatus("", status)
+		add(status.Name, status.Access, readOnly)
 	}
 	for _, stream := range block.Streams {
 		firstAccess := len(accesses)
-		addParamsAndReturns(stream.Name, stream.Params, stream.Returns, nil)
+		addParamsAndReturns(stream.Name, stream.Params, stream.Returns)
 		kind := readOnly
 		if stream.IsDownstream() {
 			kind = writable
@@ -166,7 +149,6 @@ func blockAccesses(block *fn.Block) []namedAccess {
 		addControl(stream.Name+".strobe", &stream.StbAddr, firstAccess, kind)
 	}
 	for _, group := range block.Groups {
-		firstAccess := len(accesses)
 		prefix := group.Name + "."
 		for _, cfg := range group.Configs {
 			add(prefix+cfg.Name, cfg.Access, writable)
@@ -181,12 +163,9 @@ func blockAccesses(block *fn.Block) []namedAccess {
 			add(prefix+static.Name, static.Access, readOnly)
 		}
 		for _, status := range group.Statuses {
-			addStatus(prefix, status)
+			add(prefix+status.Name, status.Access, readOnly)
 		}
-		addParamsAndReturns(group.Name, group.Params, group.Returns, nil)
-		for i := firstAccess; i < len(accesses); i++ {
-			accesses[i].group = group
-		}
+		addParamsAndReturns(group.Name, group.Params, group.Returns)
 	}
 
 	return accesses

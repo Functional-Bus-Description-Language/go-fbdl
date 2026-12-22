@@ -15,8 +15,6 @@ type maskDiary struct {
 	atomicSet   bool
 	initValSet  bool
 	initVal     types.Value
-	readValSet  bool
-	readVal     types.Value
 	resetValSet bool
 	resetVal    types.Value
 	widthSet    bool
@@ -80,12 +78,6 @@ func applyMaskType(mask *fn.Mask, typ parser.Functionality, diary *maskDiary) er
 			}
 			diary.initVal = v
 			diary.initValSet = true
-		case "read-value":
-			if diary.readValSet {
-				return fmt.Errorf(propAlreadySetMsg, p.Loc(), "read-value")
-			}
-			diary.readVal = v
-			diary.readValSet = true
 		case "reset-value":
 			if diary.resetValSet {
 				return fmt.Errorf(propAlreadySetMsg, p.Loc(), "reset-value")
@@ -148,14 +140,6 @@ func fillMaskValues(mask *fn.Mask, diary maskDiary) error {
 			return fmt.Errorf("'reset-value': %v", err)
 		}
 		mask.ResetValue = val
-	}
-
-	if diary.readValSet {
-		val, err := processValue(diary.readVal, mask.Width)
-		if err != nil {
-			return fmt.Errorf("'read-value': %v", err)
-		}
-		mask.ReadValue = val
 	}
 
 	return nil

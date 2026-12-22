@@ -9,7 +9,6 @@ type Mask struct {
 
 	Atomic     bool
 	InitValue  types.BitStr
-	ReadValue  types.BitStr
 	ResetValue types.BitStr
 	Width      int64
 

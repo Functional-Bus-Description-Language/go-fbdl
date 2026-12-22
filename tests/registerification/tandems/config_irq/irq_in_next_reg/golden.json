@@ -35,7 +35,6 @@
       "Atomic": true,
       "InitValue": "",
       "Range": null,
-      "ReadValue": "",
       "ResetValue": "",
       "Width": 1,
       "Access": {
@@ -103,9 +102,7 @@
       "Doc": "Bus identifier.",
       "IsArray": false,
       "Count": 1,
-      "InitValue": "x\"b951f443\"",
-      "ReadValue": "",
-      "ResetValue": "",
+      "InitValue": "x\"f997eef2\"",
       "Width": 32,
       "Access": {
         "Type": "SingleOneReg",

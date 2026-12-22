@@ -166,11 +166,7 @@ func regStatuses(blk *fn.Block, addr int64, gp *gap.Pool, arrays bool) int64 {
 		return statuses[i].Width > statuses[j].Width
 	})
 	for _, st := range statuses {
-		if st.Atomic {
-			addr = regAtomicStatus(st, addr, gp)
-		} else {
-			addr = regNonAtomicStatus(st, addr, gp)
-		}
+		addr = regStatus(st, addr, gp)
 	}
 	return addr
 }

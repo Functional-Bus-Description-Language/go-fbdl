@@ -16,7 +16,6 @@ type configDiary struct {
 	rangeSet  bool
 	widthSet  bool
 	initVal   types.Value
-	readVal   types.Value
 	resetVal  types.Value
 }
 
@@ -110,13 +109,6 @@ func applyConfigType(
 				cfg.Range = mr
 			}
 			diary.rangeSet = true
-		case "read-value":
-			if diary.readVal != nil {
-				return fmt.Errorf(
-					propAlreadySetMsg, prop.Loc(), "read-value",
-				)
-			}
-			diary.readVal = val
 		case "reset-value":
 			if diary.resetVal != nil {
 				return fmt.Errorf(
@@ -191,14 +183,6 @@ func fillConfigValues(cfg *fn.Config, diary configDiary) error {
 			return fmt.Errorf("'reset-value': %v", err)
 		}
 		cfg.ResetValue = val
-	}
-
-	if diary.readVal != nil {
-		val, err := processValue(diary.readVal, cfg.Width)
-		if err != nil {
-			return fmt.Errorf("'read-value': %v", err)
-		}
-		cfg.ReadValue = val
 	}
 
 	return nil

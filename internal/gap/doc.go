@@ -14,26 +14,15 @@
 // register. For example, reading a config must not acknowledge a procedure
 // return, and writing it must not trigger a procedure call.
 //
-// If read-value is unset, unused bits in a register occupied by a config
-// form a ReadOnly gap. This also applies when the config uses only part
-// of a ReadWrite gap. For example, a 20-bit config in a 32-bit register leaves
-// 12 bits for a status. Placing a second independent config there would require
+// Unused bits in a register occupied by a config form a ReadOnly gap.
+// This also applies when the config uses only part of a ReadWrite gap.
+// For example, a 20-bit config in a 32-bit register leaves 12 bits for
+// a status. Placing a second independent config there would require
 // a read-modify-write operation to preserve one config when writing the other.
 // Configs may share a register only if they belong to the same group.
 // Setting atomic to false does not remove that requirement.
 //
-// If read-value is set, the first read returns the stored config value.
-// Subsequent reads return read-value. Reading the register leaves the
-// stored config value unchanged. A config with read-value set may share
-// a register with another functionality only if both belong to the same
-// group.
-//
-// Reading another field in the same register could consume the config's
-// first read. An independent write could overwrite the config. The allocator
-// must therefore keep any unused bits out of the block's gap pool.
-//
-// The following rules apply when read-value is unset. An exact fit leaves
-// no gap.
+// An exact fit leaves no gap.
 //
 //   - SingleOneReg can use a [Single] wide enough for the config. Any
 //     unused high bits form a Single.
@@ -61,14 +50,10 @@
 // still affects the whole register. An independent writable field must
 // therefore occupy a different register, even when atomic is false.
 //
-// With read-value unset, a mask can use a ReadWrite gap. Any unused bits
-// in the registers it occupies form ReadOnly gaps. For example, a 12-bit
-// mask can share a 32-bit register with a 16-bit static, leaving four bits
-// for a status. Registers outside the mask retain their original gaps.
-//
-// With read-value set, reading another field could consume the mask's
-// first read. The mask can neither use nor create gaps in the block's
-// pool. Only members of the same group may share its registers.
+// A mask can use a ReadWrite gap. Any unused bits in the registers
+// it occupies form ReadOnly gaps. For example, a 12-bit mask can share
+// a 32-bit register with a 16-bit static, leaving four bits for a status.
+// Registers outside the mask retain their original gaps.
 //
 // # Status
 //
@@ -76,16 +61,10 @@
 // WriteOnly gap. Reading the register must be safe for all its occupants.
 // For example, a status read must not acknowledge a procedure or stream return.
 //
-// For a status with no read side effects, unused bits in a new register
-// form a ReadWrite gap. If the status uses part of an existing gap, the
-// remainder should retain the original gap type. For example, a ReadOnly
-// gap next to a config stays ReadOnly because writing the register would
-// also affect the config.
-//
-// If the read-value property is set, only the first read returns the actual
-// status value. Subsequent reads return the configured read-value. Reading
-// another functionality in the same register would count as that first
-// read, so the status can leave only a WriteOnly gap.
+// Unused bits in a new register form a ReadWrite gap. If the status uses
+// part of an existing gap, the remainder retains the original gap type.
+// For example, a ReadOnly gap next to a config stays ReadOnly because
+// writing the register would also affect the config.
 //
 // The access type determines the shape of the gap. A [Single] covers bits
 // in one register. An [Array] covers the same bits in consecutive registers.

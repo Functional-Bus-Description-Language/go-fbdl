@@ -90,9 +90,7 @@
       "Doc": "Bus identifier.",
       "IsArray": false,
       "Count": 1,
-      "InitValue": "x\"5fad2932\"",
-      "ReadValue": "",
-      "ResetValue": "",
+      "InitValue": "x\"13d823e1\"",
       "Width": 32,
       "Access": {
         "Type": "SingleOneReg",
@@ -116,7 +114,6 @@
       "IsArray": false,
       "Count": 1,
       "Atomic": true,
-      "ReadValue": "",
       "Width": 32,
       "Access": {
         "Type": "SingleOneReg",

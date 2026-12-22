@@ -93,8 +93,6 @@
       "IsArray": false,
       "Count": 1,
       "InitValue": "x\"b500b57c\"",
-      "ReadValue": "",
-      "ResetValue": "",
       "Width": 32,
       "Access": {
         "Type": "SingleOneReg",

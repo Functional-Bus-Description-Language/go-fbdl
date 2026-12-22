@@ -7,6 +7,6 @@ import (
 )
 
 func regConfig(cfg *fn.Config, addr int64, gp *gap.Pool) int64 {
-	cfg.Access, addr = regWritable(cfg.Func, cfg.Width, cfg.ReadValue, addr, gp)
+	cfg.Access, addr = regWritable(cfg.Func, cfg.Width, addr, gp)
 	return addr
 }

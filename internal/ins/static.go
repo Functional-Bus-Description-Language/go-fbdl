@@ -12,13 +12,9 @@ import (
 )
 
 type staticDiary struct {
-	initValSet  bool
-	initVal     types.Value
-	readValSet  bool
-	readVal     types.Value
-	resetValSet bool
-	resetVal    types.Value
-	widthSet    bool
+	initValSet bool
+	initVal    types.Value
+	widthSet   bool
 }
 
 func insStatic(typeChain []parser.Functionality) (*fn.Static, error) {
@@ -43,9 +39,7 @@ func insStatic(typeChain []parser.Functionality) (*fn.Static, error) {
 		}
 	}
 
-	fillStaticProps(&st, diary)
-	err = fillStaticValues(&st, diary)
-	if err != nil {
+	if err := fillStaticProps(&st, diary); err != nil {
 		last := typeChain[len(typeChain)-1]
 		return nil, token.Error{
 			Msg:  fmt.Sprintf("'%s' %v", last.Name(), err),
@@ -77,18 +71,6 @@ func applyStaticType(st *fn.Static, typ parser.Functionality, diary *staticDiary
 			}
 			diary.initVal = v
 			diary.initValSet = true
-		case "read-value":
-			if diary.readValSet {
-				return fmt.Errorf(propAlreadySetMsg, p.Loc(), "read-value")
-			}
-			diary.readVal = v
-			diary.readValSet = true
-		case "reset-value":
-			if diary.resetValSet {
-				return fmt.Errorf(propAlreadySetMsg, p.Loc(), "reset-value")
-			}
-			diary.resetVal = v
-			diary.resetValSet = true
 		case "width":
 			if diary.widthSet {
 				return fmt.Errorf(propAlreadySetMsg, p.Loc(), "width")
@@ -121,38 +103,18 @@ func applyStaticType(st *fn.Static, typ parser.Functionality, diary *staticDiary
 	return nil
 }
 
-func fillStaticProps(st *fn.Static, diary staticDiary) {
+func fillStaticProps(st *fn.Static, diary staticDiary) error {
 	if !diary.widthSet {
 		st.Width = busWidth
 	}
-}
-
-func fillStaticValues(st *fn.Static, diary staticDiary) error {
-	if diary.initValSet {
-		val, err := processValue(diary.initVal, st.Width)
-		if err != nil {
-			return fmt.Errorf("'init-value': %v", err)
-		}
-		st.InitValue = val
-	} else {
+	if !diary.initValSet {
 		return fmt.Errorf("static functionality must have init-value property set")
 	}
 
-	if diary.resetValSet {
-		val, err := processValue(diary.resetVal, st.Width)
-		if err != nil {
-			return fmt.Errorf("'reset-value': %v", err)
-		}
-		st.ResetValue = val
+	val, err := processValue(diary.initVal, st.Width)
+	if err != nil {
+		return fmt.Errorf("'init-value': %v", err)
 	}
-
-	if diary.readValSet {
-		val, err := processValue(diary.readVal, st.Width)
-		if err != nil {
-			return fmt.Errorf("'read-value': %v", err)
-		}
-		st.ReadValue = val
-	}
-
+	st.InitValue = val
 	return nil
 }

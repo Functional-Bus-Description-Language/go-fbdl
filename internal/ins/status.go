@@ -12,10 +12,8 @@ import (
 )
 
 type statusDiary struct {
-	atomicSet  bool
-	readValSet bool
-	readVal    types.Value
-	widthSet   bool
+	atomicSet bool
+	widthSet  bool
 }
 
 func insStatus(typeChain []parser.Functionality) (*fn.Status, error) {
@@ -42,14 +40,6 @@ func insStatus(typeChain []parser.Functionality) (*fn.Status, error) {
 
 	fillStatusProps(&st, diary)
 
-	if diary.readValSet {
-		val, err := processValue(diary.readVal, st.Width)
-		if err != nil {
-			return nil, fmt.Errorf("'read-value': %v", err)
-		}
-		st.ReadValue = val
-	}
-
 	return &st, nil
 }
 
@@ -74,12 +64,6 @@ func applyStatusType(st *fn.Status, typ parser.Functionality, diary *statusDiary
 			}
 			st.Atomic = bool(v.(types.Bool))
 			diary.atomicSet = true
-		case "read-value":
-			if diary.readValSet {
-				return fmt.Errorf(propAlreadySetMsg, p.Loc(), "read-value")
-			}
-			diary.readVal = v
-			diary.readValSet = true
 		case "width":
 			if diary.widthSet {
 				return fmt.Errorf(propAlreadySetMsg, p.Loc(), "width")

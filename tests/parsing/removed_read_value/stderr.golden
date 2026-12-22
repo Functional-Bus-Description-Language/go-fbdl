@@ -1,0 +1,5 @@
+error: unexpected identifier, expected property name
+bus.fbd +2:13
+   |
+ 2 |   c config; read-value = 0
+   |             ^^^^
