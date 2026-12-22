@@ -33,8 +33,10 @@ func Parse() {
 			maybeVal = true
 			// Parameters default values.
 			switch param {
-			case "-c":
+			case "-const":
 				DumpConsts = "const.json"
+			case "-html":
+				DumpHTML = "reg.html"
 			default:
 				maybeVal = false
 				val = true
@@ -82,8 +84,10 @@ func Parse() {
 			}
 
 			switch param {
-			case "-c":
+			case "-const":
 				DumpConsts = arg
+			case "-html":
+				DumpHTML = arg
 			}
 		} else {
 			if isValidFlag(arg) {

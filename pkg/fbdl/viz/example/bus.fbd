@@ -1,0 +1,20 @@
+# Acquisition controller with four independent channels.
+main bus
+  # Write the sample count to start a capture.
+  capture proc
+    count param; width = 16
+    result return; width = 16
+
+  samples stream
+    value [4]return; width = 14
+
+  # Clock divider for the sample clock.
+  divider config; width = 12; init-value = 4
+  remaining status; width = 20
+  done irq
+
+  channel [4]block
+    gain config; width = 8
+    offset config; width = 12
+    counters [3]status; width = 48
+    ready irq; add-enable = true; clear = "On Read"

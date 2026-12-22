@@ -9,6 +9,7 @@ var (
 	Debug        bool
 
 	DumpConsts string
+	DumpHTML   string
 )
 
 func isValidFlag(f string) bool {
@@ -26,8 +27,9 @@ func isValidFlag(f string) bool {
 
 func isValidParam(p string) bool {
 	params := map[string]bool{
-		"-c":    true,
-		"-main": true,
+		"-const": true,
+		"-html":  true,
+		"-main":  true,
 	}
 	if _, ok := params[p]; ok {
 		return true

@@ -5,12 +5,15 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/args"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/check"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/ins"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/parser"
 	"github.com/Functional-Bus-Description-Language/go-fbdl/internal/reg"
+	"github.com/Functional-Bus-Description-Language/go-fbdl/pkg/fbdl/viz"
 )
 
 var printDebug bool = false
@@ -39,6 +42,17 @@ func main() {
 	args.Parse()
 
 	printDebug = args.Debug
+
+	if strings.EqualFold(filepath.Ext(args.MainFile), ".json") {
+		data, err := os.ReadFile(args.MainFile)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := viz.WriteHTML(os.Stdout, data); err != nil {
+			log.Fatalf("%s: %v", args.MainFile, err)
+		}
+		return
+	}
 
 	packages := parser.DiscoverPackages(args.MainFile)
 	err := parser.ParsePackages(packages)
@@ -84,7 +98,19 @@ func main() {
 		}
 	}
 
-	// Dump registerification results to stdout
 	jsonBytes := bus.ToJSON()
+	if args.DumpHTML != "" {
+		f, err := os.Create(args.DumpHTML)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := viz.WriteHTML(f, jsonBytes); err != nil {
+			log.Fatalf("dump HTML %q: %v", args.DumpHTML, err)
+		}
+		if err := f.Close(); err != nil {
+			log.Fatal(err)
+		}
+	}
+
 	fmt.Printf("%s", string(jsonBytes))
 }
