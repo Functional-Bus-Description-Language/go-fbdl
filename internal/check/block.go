@@ -42,3 +42,35 @@ func checkSubblockAddrSpaces(blk *fn.Block, path string) error {
 
 	return nil
 }
+
+// Groups use the enclosing block's reset. Subblocks are checked independently.
+func checkBlockReset(block *fn.Block) error {
+	if block.Reset != "" {
+		return nil
+	}
+
+	const msg = "'reset-value' on %s '%s.%s' requires 'reset' on '%s'"
+	check := func(prefix string, configs []*fn.Config, masks []*fn.Mask) error {
+		for _, cfg := range configs {
+			if cfg.ResetValue != "" {
+				return fmt.Errorf(msg, "config", prefix, cfg.Name, block.Name)
+			}
+		}
+		for _, mask := range masks {
+			if mask.ResetValue != "" {
+				return fmt.Errorf(msg, "mask", prefix, mask.Name, block.Name)
+			}
+		}
+		return nil
+	}
+
+	if err := check(block.Name, block.Configs, block.Masks); err != nil {
+		return err
+	}
+	for _, group := range block.Groups {
+		if err := check(block.Name+"."+group.Name, group.Configs, group.Masks); err != nil {
+			return err
+		}
+	}
+	return nil
+}

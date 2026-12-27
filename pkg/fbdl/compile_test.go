@@ -88,3 +88,66 @@ func TestCompileReservedNames(t *testing.T) {
 		}
 	}
 }
+
+func TestCompileResetValue(t *testing.T) {
+	tests := []struct {
+		source  string
+		wantErr string
+	}{
+		{
+			"main bus\n  c config; reset-value = 0",
+			"'reset-value' on config 'main.c' requires 'reset' on 'main'",
+		},
+		{
+			"type flags mask\n  reset-value = 1\n\nmain bus\n  m flags",
+			"'reset-value' on mask 'main.m' requires 'reset' on 'main'",
+		},
+		{
+			"main bus\n  g group\n    c config; reset-value = 1",
+			"'reset-value' on config 'main.g.c' requires 'reset' on 'main'",
+		},
+		{
+			`main bus
+  reset = "Sync"
+  child block
+    g group
+      m mask; reset-value = b"0"`,
+			"'reset-value' on mask 'child.g.m' requires 'reset' on 'child'",
+		},
+		{"main bus\n  c config; init-value = 0\n  m mask", ""},
+		{
+			`type base bus
+  c config; reset-value = 0
+
+main base
+  reset = "Sync"`,
+			"",
+		},
+		{
+			`type device block
+  reset = "Async"
+
+main bus
+  child device
+    g group
+      m mask; reset-value = 1`,
+			"",
+		},
+	}
+
+	for _, test := range tests {
+		path := filepath.Join(t.TempDir(), "bus.fbd")
+		if err := os.WriteFile(path, []byte(test.source+"\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+
+		_, _, err := Compile(path, "main", false)
+		var gotErr string
+		if err != nil {
+			gotErr = err.Error()
+		}
+		if gotErr != test.wantErr {
+			t.Errorf("%q: got %q, want %q", test.source, gotErr, test.wantErr)
+		}
+	}
+}
