@@ -21,6 +21,18 @@ func buildImport(tokens *tokenStream) ([]Import, error) {
 	}
 }
 
+func importPathError(name token.Ident, next token.Token) error {
+	switch next.(type) {
+	case token.Newline, token.Dedent, token.Eof:
+		// A bare path looks like an alias. Point at the word, not the end of the line.
+		return token.Error{
+			Msg:  "expected an import path in double quotes",
+			Toks: []token.Token{name},
+		}
+	}
+	return unexpected(next, "double-quoted import path")
+}
+
 func buildSingleImport(tokens *tokenStream) ([]Import, error) {
 	i := Import{}
 
@@ -36,12 +48,12 @@ func buildSingleImport(tokens *tokenStream) ([]Import, error) {
 	case token.Ident:
 		i.Name = t
 		tokens.next()
-		switch t := tokens.peek(0).(type) {
+		switch path := tokens.peek(0).(type) {
 		case token.String:
-			i.Path = t
+			i.Path = path
 			tokens.next()
 		default:
-			return nil, unexpected(t, "string")
+			return nil, importPathError(t, path)
 		}
 	case token.String:
 		i.Path = t
@@ -100,7 +112,7 @@ func buildMultiImport(tokens *tokenStream) ([]Import, error) {
 			tokens.next()
 			path, ok := tokens.peek(0).(token.String)
 			if !ok {
-				return nil, unexpected(tokens.peek(0), "string")
+				return nil, importPathError(t, tokens.peek(0))
 			}
 			imps = append(imps, Import{Name: t, Path: path})
 		default:
