@@ -39,8 +39,8 @@ func resolveArgListsInSymbols(syms []parser.Symbol) error {
 			f.SetResolvedArgs(resolvedArgs)
 		}
 
-		if len(f.Symbols()) > 0 {
-			return resolveArgListsInSymbols(f.Symbols())
+		if err := resolveArgListsInSymbols(f.Symbols()); err != nil {
+			return err
 		}
 	}
 
@@ -106,6 +106,10 @@ func resolveArgs(symbol parser.Functionality) (map[string]parser.Expr, error) {
 			if !found {
 				resolvedArgs[p.Name] = p.DfltValue
 			}
+		}
+
+		if resolvedArgs[p.Name] == nil {
+			return nil, fmt.Errorf("missing argument for parameter '%s'", p.Name)
 		}
 	}
 

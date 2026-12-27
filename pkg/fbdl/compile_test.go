@@ -1,6 +1,7 @@
 package fbdl
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -24,6 +25,7 @@ func TestCompileSubblockWidth(t *testing.T) {
 	}{
 		{"main bus", 32},
 		{"main bus\n  width = 8", 8},
+		{"type wide(w=16) bus\n  width = w\n\nmain wide", 16},
 		{"type wide(w=16) bus\n  width = w\n\nmain wide(64)", 64},
 	}
 
@@ -50,6 +52,39 @@ func TestCompileSubblockWidth(t *testing.T) {
 		}
 		if devices.Configs[0].Access.RegWidth != test.width || child.Statuses[0].Access.RegWidth != test.width {
 			t.Errorf("expected %d-bit registers in both blocks", test.width)
+		}
+	}
+}
+
+func TestCompileMissingTypeArgument(t *testing.T) {
+	const source = `type foo_t(%s) config
+  width = width
+
+main bus
+  %s
+`
+
+	tests := []struct {
+		params  string
+		body    string
+		wantErr string
+	}{
+		{"width", "c foo_t", ":5:3: missing argument for parameter 'width'"},
+		{"n, width", "c foo_t(1)", ":5:3: missing argument for parameter 'width'"},
+		{"n, width=8", "c foo_t(width=2)", ":5:3: missing argument for parameter 'n'"},
+		{"width", "child block\n    s status\n  c foo_t", ":7:3: missing argument for parameter 'width'"},
+	}
+
+	for _, test := range tests {
+		input := fmt.Sprintf(source, test.params, test.body)
+		path := filepath.Join(t.TempDir(), "bus.fbd")
+		if err := os.WriteFile(path, []byte(input), 0600); err != nil {
+			t.Fatal(err)
+		}
+
+		_, _, err := Compile(path, "main", false)
+		if want := path + test.wantErr; err == nil || err.Error() != want {
+			t.Errorf("%q: got %v, want %q", test.body, err, want)
 		}
 	}
 }
