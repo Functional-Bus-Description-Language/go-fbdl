@@ -66,7 +66,7 @@ func Instantiate(packages parser.Packages, mainName string) (*fn.Block, map[stri
 
 	err = resolveArgLists(packages)
 	if err != nil {
-		log.Fatalf("%v", err)
+		return nil, nil, err
 	}
 
 	err = setBusWidth(main)
