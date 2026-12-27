@@ -19,7 +19,7 @@ func TestBuildError(t *testing.T) {
 		{
 			1,
 			"import name +",
-			"unexpected '+', expected string",
+			"unexpected '+', expected double-quoted import path",
 		},
 		{
 			2,
@@ -114,7 +114,7 @@ func TestBuildError(t *testing.T) {
 		{
 			20,
 			"import\n  abc 1",
-			"unexpected integer, expected string",
+			"unexpected integer, expected double-quoted import path",
 		},
 		{
 			21,
@@ -205,6 +205,21 @@ func TestBuildError(t *testing.T) {
 			38,
 			`const "name" = 1`,
 			"unexpected string, expected identifier or newline",
+		},
+		{
+			39,
+			"import foo",
+			"expected an import path in double quotes",
+		},
+		{
+			40,
+			"import\n  \"first\"\n  foo\nmain bus",
+			"expected an import path in double quotes",
+		},
+		{
+			41,
+			"import alias foo",
+			"unexpected identifier, expected double-quoted import path",
 		},
 	}
 

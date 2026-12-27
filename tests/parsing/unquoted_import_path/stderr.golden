@@ -1,0 +1,5 @@
+error: expected an import path in double quotes
+bus.fbd +1:8
+   |
+ 1 | import foo
+   |        ^^^
