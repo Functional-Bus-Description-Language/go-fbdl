@@ -3,3 +3,7 @@ bus.fbd +2:1
    |
  2 | main bus
    | ^^^^
+bus.fbd +1:1
+   |
+ 1 | main bus
+   | ^^^^
