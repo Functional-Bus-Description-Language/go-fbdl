@@ -105,7 +105,7 @@ func buildInsts(astInsts []ast.Inst, file *File) ([]*Inst, error) {
 					"reinstantiation of '%s', first instantiation line %d column %d",
 					inst.name, first.Line(), first.Col(),
 				),
-				Toks: []token.Token{astInst.Name},
+				Toks: []token.Token{astInst.Name, first.token},
 			}
 		}
 

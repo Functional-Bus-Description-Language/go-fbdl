@@ -3,3 +3,7 @@ bus.fbd +3:3
    |
  3 |   s static
    |   ^
+bus.fbd +2:3
+   |
+ 2 |   s status
+   |   ^
