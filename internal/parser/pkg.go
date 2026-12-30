@@ -47,12 +47,15 @@ func (pkg *Package) addConst(c *Const) error {
 	defer pkg.symbolsMutex.Unlock()
 
 	if !pkg.symbolContainer.addConst(c) {
-		msg := fmt.Sprintf(
-			"redefinition of constant '%s' in package '%s'", c.name, pkg.Name,
-		)
 		first, _ := pkg.symbolContainer.GetConst(c.name)
-		msg += fmt.Sprintf("; first definition %s:%d:%d", first.File().Path, first.Line(), first.Col())
-		return token.Error{Msg: msg, Toks: []token.Token{c.token}}
+		msg := fmt.Sprintf(
+			"redefinition of constant '%s' in package '%s'; first definition %s:%d:%d",
+			c.name, pkg.Name, first.File().Path, first.Line(), first.Col(),
+		)
+		return newMultiFileError(
+			token.Error{Msg: msg, Toks: []token.Token{c.token, first.token}},
+			[]*File{c.File(), first.File()},
+		)
 	}
 
 	return nil
@@ -63,15 +66,15 @@ func (pkg *Package) addInst(i *Inst) error {
 	defer pkg.symbolsMutex.Unlock()
 
 	if !pkg.symbolContainer.addInst(i) {
-		msg := `reinstantiation of '%s' in package '%s'
-  %s:%d:%d
-  %s:%d:%d`
 		first, _ := pkg.symbolContainer.GetInst(i.name)
-		return token.Error{Msg: fmt.Sprintf(
-			msg, i.name, pkg.Name,
-			first.File().Path, first.Line(), first.Col(),
-			i.File().Path, i.Line(), i.Col(),
-		)}
+		msg := fmt.Sprintf(
+			"reinstantiation of '%s' in package '%s'; first instantiation %s:%d:%d",
+			i.name, pkg.Name, first.File().Path, first.Line(), first.Col(),
+		)
+		return newMultiFileError(
+			token.Error{Msg: msg, Toks: []token.Token{i.token, first.token}},
+			[]*File{i.File(), first.File()},
+		)
 	}
 
 	return nil
@@ -82,12 +85,15 @@ func (pkg *Package) addType(t *Type) error {
 	defer pkg.symbolsMutex.Unlock()
 
 	if !pkg.symbolContainer.addType(t) {
-		msg := fmt.Sprintf(
-			"redefinition of type '%s' in package '%s'", t.name, pkg.Name,
-		)
 		first, _ := pkg.symbolContainer.GetType(t.name)
-		msg += fmt.Sprintf("; first definition %s:%d:%d", first.File().Path, first.Line(), first.Col())
-		return token.Error{Msg: msg, Toks: []token.Token{t.token}}
+		msg := fmt.Sprintf(
+			"redefinition of type '%s' in package '%s'; first definition %s:%d:%d",
+			t.name, pkg.Name, first.File().Path, first.Line(), first.Col(),
+		)
+		return newMultiFileError(
+			token.Error{Msg: msg, Toks: []token.Token{t.token, first.token}},
+			[]*File{t.File(), first.File()},
+		)
 	}
 
 	return nil

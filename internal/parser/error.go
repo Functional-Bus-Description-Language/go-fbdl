@@ -20,31 +20,49 @@ func NewError(tokErr token.Error, file *File) Error {
 	return Error{tokErr, file}
 }
 
-func (err Error) getColor() (string, string) {
+// multiFileError describes a token error whose tokens come from different files.
+// The i-th file in files corresponds to the i-th token in err.Toks.
+type multiFileError struct {
+	err   token.Error
+	files []*File
+}
+
+func newMultiFileError(tokErr token.Error, files []*File) multiFileError {
+	return multiFileError{tokErr, files}
+}
+
+func errorColors() (string, string) {
 	if isatty.IsTerminal(os.Stdout.Fd()) {
 		return "\033[1;31m", "\033[0m"
 	}
 	return "", ""
 }
 
+func errorHeader(msg string) string {
+	colorPrefix, colorSuffix := errorColors()
+	return fmt.Sprintf("%serror%s: %s\n", colorPrefix, colorSuffix, msg)
+}
+
 func (err Error) Error() string {
-	colorPrefix, colorSuffix := err.getColor()
-
-	msg := fmt.Sprintf(
-		"%serror%s: %s\n",
-		colorPrefix, colorSuffix, err.err.Msg,
-	)
-
+	msg := errorHeader(err.err.Msg)
 	for _, tok := range err.err.Toks {
-		msg += err.code(tok)
+		msg += errorCode(err.file, tok)
 	}
-
 	return msg
 }
 
+func (err multiFileError) Error() string {
+	msg := errorHeader(err.err.Msg)
+	for i, tok := range err.err.Toks {
+		msg += errorCode(err.files[i], tok)
+	}
+	return msg
+}
+
+func (err multiFileError) Unwrap() error { return err.err }
+
 // Returns error token code.
-func (err Error) code(tok token.Token) string {
-	file := err.file
+func errorCode(file *File, tok token.Token) string {
 	b := strings.Builder{}
 
 	fmt.Fprintf(
@@ -103,7 +121,7 @@ func (err Error) code(tok token.Token) string {
 		col++
 	}
 
-	colorPrefix, colorSuffix := err.getColor()
+	colorPrefix, colorSuffix := errorColors()
 	b.WriteString(colorPrefix)
 	for col < columnNumber(tok, file.Src)+max(1, tok.End()-tok.Start()) {
 		b.WriteRune('^')
