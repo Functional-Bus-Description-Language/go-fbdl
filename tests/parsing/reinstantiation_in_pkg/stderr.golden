@@ -1,0 +1,9 @@
+error: reinstantiation of 's' in package 'pkg'; first instantiation fbd/fbd-pkg/a.fbd:1:1
+fbd/fbd-pkg/b.fbd +1:1
+   |
+ 1 | s static
+   | ^
+fbd/fbd-pkg/a.fbd +1:1
+   |
+ 1 | s static
+   | ^
